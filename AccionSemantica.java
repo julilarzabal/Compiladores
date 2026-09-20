@@ -126,19 +126,21 @@ public class AccionSemantica {
             }
 
             case AS_Procesar_ID:
-                return procesarID(buffer, lineaActual);
+                return procesarID(buffer, lineaActual, caracter);
 
             case AS_Procesar_Constante:
                 return procesarConstante(buffer, lineaActual);
 
             case AS_Error: {
-                // El carácter que disparó el error no se consume: se recircula para
-                // que la próxima llamada a getToken() pueda intentar reconocerlo como
-                // el inicio de un token nuevo (evita "comerse" un carácter válido).
+                // si el buffer tenia algo acumulado, lo mostramos; si no, mostramos el caracter que disparó el error
+                String secuenciaInvalida = buffer.length() > 0 ? buffer.toString() : String.valueOf(caracter);
                 System.err.println("Línea " + lineaActual + ": Error léxico - secuencia inválida '"
-                        + buffer.toString() + "'");
+                        + secuenciaInvalida + "'");
+
                 buffer.setLength(0);
-                return new Resultado(null, false);
+
+                // el consumido = true hace que se descarte el caracter y así evitamos el loop infinito de errores léxicos
+                return new Resultado(null, true);
             }
 
             case AS_Procesar_Comentario:
@@ -159,7 +161,7 @@ public class AccionSemantica {
     // ------------------------------------------------------------------
     // AS_Procesar_ID
     // ------------------------------------------------------------------
-    private static Resultado procesarID(StringBuilder buffer, int lineaActual) {
+    private static Resultado procesarID(StringBuilder buffer, int lineaActual, char caracter) {
         String idStr = buffer.toString();
         buffer.setLength(0);
 
@@ -184,7 +186,16 @@ public class AccionSemantica {
             return new Resultado(null, false);
         }
 
-        // 4. Alta (o recuperación) en la Tabla de Símbolos
+        // 4. Validar que el carácter delimitador sea válido (no alfanumérico ni '_'), no se guarda la parte "correcta" como id.
+        if (!esDelimitadorValido(caracter)) {
+        System.err.println("Línea " + lineaActual + ": Error léxico - identificador inválido '" 
+                + idStr + caracter + "'");
+        
+        buffer.setLength(0); 
+        return new Resultado(null, true); 
+    }
+
+        // 5. Alta (o recuperación) en la Tabla de Símbolos
         TablaSimbolos.alta(idStr, TablaSimbolos.TOKEN_ID);
         Token token = new Token("IDENTIFICADOR", idStr, lineaActual);
         return new Resultado(token, false);
@@ -275,6 +286,15 @@ public class AccionSemantica {
         // El '}' de cierre SÍ se consume (forma parte del delimitador de la cadena).
         return new Resultado(token, true);
     }
+
+    private static boolean esDelimitadorValido(char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\0' || c == (char)-1
+        || c == '+' || c == '-' || c == '*' || c == '/' 
+        || c == '(' || c == ')' || c == ',' || c == ';' 
+        || c == ':' || c == '=' || c == '<' || c == '>' || c == '!'
+        || c == '{' || c == '}';
+    }
+
 
     // ------------------------------------------------------------------
     // Nombres de tokens para operadores / símbolos de un solo paso

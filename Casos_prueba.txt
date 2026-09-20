@@ -1,0 +1,29 @@
+{{ Comentario multilineal valido
+   tema 16 }}
+{comentario multilineal
+no valido}    
+
+ulongint ULONGINT doublef DOUBLEF if IF  {palabras reservadas tanto en mayus como en minus}
+
+
+{casos de priueba de identificadores}
+mi_variable_valida
+identificador_que_supera_los_22_caracteres   {warning por mayor longitud que 22 caracteres}
+VariableConMayuscula                         {error: identificador no puede contener mayusculas}
+variable_con_888
+revisar@@@
+
+
++ - < > <=  {prueba de operadores}
+
+{constantes dentro y fuera del rango}
+
+2.2250738585072014d-308  {primer valor del rango de punto flotante de 64 bits (DOUBLEF)}
+2.2250d-3
+1.0d309  {constante fuera de rango}
+.2222
+
+
+0$ul {primer valor del rango de enteros largos}
+4294967295$ul {úlitmo valor del rango de enteros largos}
+4294967296$ul {constante fuera de rango de ULONGINT}
