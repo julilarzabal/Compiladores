@@ -1,14 +1,11 @@
 %{
 import java.io.*;
 import java.util.*;
-
-/*
- * Parser sintáctico generado mediante BYacc/J para el compilador del TP2.
- * Cumple estrictamente con la especificación y los 12 temas asignados.
- */
 %}
 
-/* Declaración de Tokens de BYacc/J */
+/* DECLARACIONES */
+
+/* Declaración de Tokens */
 %token <sval> ID
 %token <sval> CTE_ULONGINT
 %token <sval> CTE_DOUBLEF
@@ -44,30 +41,49 @@ import java.util.*;
 /* Precedencia y Asociatividad de Operadores */
 %left '+' '-'
 %left '*' '/'
-%left UMINUS
+%left UMINUS 
+/* UMINUS es un símbolo o token ficticio inventado en las declaraciones para representar el menos unario */
+/* Tiene mayor precedencia el último declarado, y menor el primero */
+
+/* REGLAS GRAMATICALES */
+/* no terminal : definicion {acción} */
+/* definición: Tokens en mayúscula, no terminales en minúscula */
+/* La barra | permite definiciones alternativas dentro de una regla */
 
 %%
 
-/* ------------------------------------------------------------- */
 /* 1. Estructura Principal del Programa                          */
-/* ------------------------------------------------------------- */
 
 programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             {
                 imprimirEstructura("Programa: " + $1, AnalizadorLexico.lineaActual);
             }
+        | sentencias_declarativas bloque_principal opt_punto_coma
+            {
+                yyerror("Error: Falta nombre del programa");
+                yyerrok();
+            }
         ;
 
 bloque_principal: BEGIN sentencias_ejecutables END
-                ;
+        | sentencias_ejecutables END
+            {
+                yyerror("Error: Falta de delimitador en sentencias ejecutables, BEGIN.");
+            }
+        | BEGIN sentencias_ejecutables
+            {
+                yyerror("Error: Falta de delimitador en sentencias ejecutables, END.");
+            }
+        ;
 
 opt_punto_coma: /* vacio */
-              | ';'
-              ;
+            {
+                yyerror("Error: Falta de ';' al final de las sentencias");
+            }
+        | ';'
+        ;
 
-/* ------------------------------------------------------------- */
-/* 2. Sentencias Declarativas                                    */
-/* ------------------------------------------------------------- */
+/* 2. Sentencias Declarativas */
 
 sentencias_declarativas: /* vacio */
                        | sentencias_declarativas sentencia_declarativa
@@ -79,12 +95,13 @@ sentencia_declarativa: declaracion_variables
                      | declaracion_typedef
                      | error ';'
                         {
-                            yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia declarativa", AnalizadorLexico.lineaActual);
+                            yyerrok();
                         }
                      ;
 
 /* Declaración de variables básicas o de tipos definidos (objetos/typedef) */
+
 declaracion_variables: tipo lista_identificadores ';'
             {
                 imprimirEstructura("Declaración de variables", AnalizadorLexico.lineaActual);
@@ -97,13 +114,22 @@ tipo: ULONGINT
     ;
 
 lista_identificadores: ID
-                     | lista_identificadores ',' ID
-                     ;
+        | lista_identificadores ',' ID
+        | lista_identificadores ID 
+            {
+                yyerror("Error: Falta de ',' en declaracion de variables");
+            }       
+        ;
 
 /* Declaración de funciones */
+
 declaracion_funcion: tipo FUNCTION ID '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END opt_punto_coma
             {
                 imprimirEstructura("Declaración de función: " + $3, AnalizadorLexico.lineaActual);
+            }
+        | tipo FUNCTION '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END opt_punto_coma
+            {
+                yyerror("Error: Falta de nombre en funcion");
             }
         ;
 
@@ -116,9 +142,18 @@ parametros_formales: parametro_formal
                    ;
 
 parametro_formal: tipo ID
-                ;
+        | tipo
+            {
+                yyerror("Error: Falta de nombre en declaracion de funcion");
+            }
+        | ID
+            {
+                yyerror("Error: Falta de tipo en declaracion de funcion");
+            }
+        ;
 
 /* Declaración de Clases (Tema 27 y Tema 31) */
+
 declaracion_clase: CLASS ID BEGIN cuerpo_clase END opt_punto_coma
             {
                 imprimirEstructura("Declaración de clase: " + $2, AnalizadorLexico.lineaActual);
@@ -161,12 +196,21 @@ clausula_extends: EXTENDS lista_identificadores ';'
             {
                 imprimirEstructura("Cláusula herencia múltiple extends (Tema 31)", AnalizadorLexico.lineaActual);
             }
+        | EXTENDS ';'
+            {
+                yyerror("Error: Ausencia de nombre o lista de clases después de extends.");
+            }
         ;
 
 /* Declaración de Typedef Enumeraciones (Tema 23) */
+
 declaracion_typedef: TYPEDEF ID '=' '[' lista_valores_enumeracion ']' ';'
             {
                 imprimirEstructura("Declaración typedef enumeración (Tema 23): " + $2, AnalizadorLexico.lineaActual);
+            }
+        | TYPEDEF ID '=' '['  ']' ';'
+            {
+                yyerror("Error: Ausencia de valores para la enumeracion");
             }
         ;
 
@@ -179,9 +223,7 @@ valor_enumeracion: CTE_ULONGINT
                  | '-' CTE_DOUBLEF
                  ;
 
-/* ------------------------------------------------------------- */
-/* 3. Sentencias Ejecutables                                     */
-/* ------------------------------------------------------------- */
+/* 3. Sentencias Ejecutables */
 
 sentencias_ejecutables: /* vacio */
                       | sentencias_ejecutables sentencia_ejecutable
@@ -198,12 +240,13 @@ sentencia_ejecutable: sentencia_asignacion
                     | ';'
                     | error ';'
                         {
-                            yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia ejecutable", AnalizadorLexico.lineaActual);
+                            yyerrok();
                         }
                     ;
 
 /* Asignación simple: ID := expresion ; */
+
 sentencia_asignacion: ID ASIG expresion ';'
             {
                 imprimirEstructura("Sentencia de asignación (:=)", AnalizadorLexico.lineaActual);
@@ -211,6 +254,7 @@ sentencia_asignacion: ID ASIG expresion ';'
         ;
 
 /* Asignación a atributos (Tema 28 y Tema 31) */
+
 sentencia_asignacion_atributo: referencia_atributo operador_asignacion_atr expresion ';'
             {
                 imprimirEstructura("Asignación a atributo de objeto (Tema 28/31)", AnalizadorLexico.lineaActual);
@@ -226,11 +270,27 @@ referencia_atributo: ID '.' ID
                    ;
 
 /* Sentencia IF - ELSE */
-sentencia_if: IF '(' condicion ')' bloque_ejecutable parte_else END_IF ';'
-            {
-                imprimirEstructura("Sentencia IF", AnalizadorLexico.lineaActual);
-            }
-        ;
+
+sentencia_if : IF '(' condicion ')' bloque_ejecutable parte_else END_IF ';'
+                { 
+                    imprimirEstructura("Sentencia IF", AnalizadorLexico.lineaActual); 
+                }
+             /* Error 1: Falta paréntesis de apertura '(' */
+             | IF condicion ')' bloque_ejecutable parte_else END_IF ';'
+                { 
+                    yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia IF.");
+                }
+             /* Error 2: Falta paréntesis de cierre ')' o error dentro de la condición */
+             | IF '(' error bloque_ejecutable parte_else END_IF ';'
+                { 
+                    yyerror("Error sintáctico: Falta paréntesis de cierre ')' o condición inválida en la sentencia IF.");
+                }
+             /* Error 3: Falta la palabra clave 'END_IF' */
+             | IF '(' condicion ')' bloque_ejecutable parte_else ';'
+                { 
+                    yyerror("Error sintáctico: Falta la palabra clave 'END_IF' al final del IF.");
+                }
+             ;
 
 parte_else: /* vacio */
           | ELSE bloque_ejecutable
@@ -241,28 +301,47 @@ bloque_ejecutable: sentencia_ejecutable
                  ;
 
 /* Sentencia WHILE - REPEAT (Tema 11) */
-sentencia_while: WHILE '(' condicion ')' REPEAT bloque_while
-            {
-                imprimirEstructura("Sentencia WHILE-REPEAT (Tema 11)", AnalizadorLexico.lineaActual);
-            }
-        ;
+
+sentencia_while : WHILE '(' condicion ')' REPEAT bloque_while
+                {
+                    imprimirEstructura("Sentencia WHILE-REPEAR (Tema 11)", AnalizadorLexico.lineaActual);
+                }
+            | WHILE '(' condicion ')' bloque_while
+                { 
+                    yyerror("Error (Tema 11): Falta palabra clave 'REPEAT' en la sentencia WHILE."); 
+                }
+            | WHILE '(' condicion bloque_while
+                {
+                    yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia WHILE.")
+                }
+            | WHILE condicion ')' bloque_while
+                {
+                    yyerror("Error sintáctico: Falta paréntesis de cierre ')' en la condición de la sentencia WHILE.")
+                }
+            ;
 
 bloque_while: BEGIN sentencias_ejecutables END ';'
             | sentencia_ejecutable
             ;
 
 /* Sentencia POUT */
-sentencia_pout: POUT '(' CADENA ')' ';'
-            {
-                imprimirEstructura("Sentencia POUT con cadena (Tema 9)", AnalizadorLexico.lineaActual);
-            }
-              | POUT '(' expresion ')' ';'
-            {
-                imprimirEstructura("Sentencia POUT con expresión", AnalizadorLexico.lineaActual);
-            }
-        ;
+
+sentencia_pout : POUT '(' CADENA ')' ';'
+                {
+                    imprimirEstructura("Sentencia POUT con cadena (Tema 9)", AnalizadorLexico.lineaActual);
+                }
+            | POUT '(' expresion ')' ';'
+                {
+                    imprimirEstructura("Sentencia POUT con expresión", AnalizadorLexico.lineaActual);
+                }
+            | POUT '(' ')' ';'
+                {
+                    yyerror("Error: Falta argumento dentro de la sentencia POUT."); 
+                }
+            ;
 
 /* Sentencia RET */
+
 sentencia_ret: RET '(' expresion ')' ';'
             {
                 imprimirEstructura("Sentencia RET con retorno", AnalizadorLexico.lineaActual);
@@ -274,6 +353,7 @@ sentencia_ret: RET '(' expresion ')' ';'
         ;
 
 /* Invocación a función como sentencia */
+
 sentencia_invocacion: invocacion_funcion ';'
             {
                 imprimirEstructura("Invocación a función como sentencia", AnalizadorLexico.lineaActual);
@@ -281,6 +361,7 @@ sentencia_invocacion: invocacion_funcion ';'
         ;
 
 /* Llamada a método como sentencia */
+
 sentencia_llamada_metodo: ID '.' ID '(' lista_argumentos ')' ';'
             {
                 imprimirEstructura("Llamada a método como sentencia", AnalizadorLexico.lineaActual);
@@ -288,6 +369,7 @@ sentencia_llamada_metodo: ID '.' ID '(' lista_argumentos ')' ';'
         ;
 
 /* Condición en IF y WHILE */
+
 condicion: expresion comparador expresion
          ;
 
@@ -299,15 +381,13 @@ comparador: '<'
           | DISTINTO
           ;
 
-/* ------------------------------------------------------------- */
-/* 4. Expresiones y Operandos                                    */
-/* ------------------------------------------------------------- */
+/* 4. Expresiones y Operandos */
 
 expresion: expresion '+' expresion
-         | expresion '-' expresion
-         | expresion '*' expresion
-         | expresion '/' expresion
-         | '-' expresion %prec UMINUS
+        | expresion '-' expresion
+        | expresion '*' expresion
+        | expresion '/' expresion
+        | '-' expresion %prec UMINUS
             {
                 if (val_peek(0) != null && val_peek(0).ival == CTE_DOUBLEF) {
                     procesarConstanteNegativaDouble(val_peek(0).sval);
@@ -318,7 +398,11 @@ expresion: expresion '+' expresion
                     yyval.sval = "-" + val_peek(0).sval;
                 }
             }
-         | termino
+        | expresion expresion
+            {
+                yyerror("Error: Falta de operador en expresion");
+            }
+        | termino
          ;
 
 termino: ID
@@ -347,12 +431,13 @@ termino: ID
        ;
 
 /* Invocación a funciones: estándar y con orden de evaluación obligatorio (Tema 19) */
+
 invocacion_funcion: ID '(' lista_argumentos ')'
-                  | ID '(' lista_argumentos ')' '[' lista_constantes ']'
-            {
-                imprimirEstructura("Invocación con orden obligatorio de evaluación (Tema 19)", AnalizadorLexico.lineaActual);
-            }
-                  ;
+            | ID '(' lista_argumentos ')' '[' lista_constantes ']'
+                {
+                    imprimirEstructura("Invocación con orden obligatorio de evaluación (Tema 19)", AnalizadorLexico.lineaActual);
+                }
+        ;
 
 lista_argumentos: /* vacio */
                 | lista_argumentos_no_vacia
@@ -381,24 +466,28 @@ llamada_metodo_expr: ID '.' ID '(' lista_argumentos ')'
                    ;
 
 /* Conversión explícita todf (Tema 33) */
+
 conversion_todf: TODF '(' expresion ')'
             {
                 imprimirEstructura("Conversión explícita todf (Tema 33)", AnalizadorLexico.lineaActual);
             }
         ;
 
-/* Asignación en expresiones aritméticas con '=' delimitada por '(' ')' (Tema 17) */
+/* Asignación en expresiones aritméticas con '=' (Tema 17) */
+
 asignacion_en_expresion: ID '=' '(' expresion ')'
             {
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);
+            }
+        | ID ASIG '(' expresion ')'
+            {
+                yyerror("Error: Uso del símbolo de asignación normal (‘:=’) donde debe usarse ‘=’.");
             }
         ;
 
 %%
 
-/* ------------------------------------------------------------- */
-/* Código Java de soporte integrado al Parser                   */
-/* ------------------------------------------------------------- */
+/* CÓDIGO */
 
 private AnalizadorLexico lexico;
 private List<String> errores = new ArrayList<>();
@@ -434,7 +523,8 @@ void yyerror(String s) {
     System.err.println(err);
 }
 
-/** Resetea el flag de error del parser (equivalente a yyerrok en yacc C). */
+/* Resetea el flag de error del parser */
+
 void yyerrok() {
     yyerrflag = 0;
 }
