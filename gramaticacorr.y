@@ -93,23 +93,47 @@ programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             }
         ;
 
+/* NOTA (Causa #4, confirmada con y.output real, estados 3 y 4: 4
+   shift/reduce conflicts en total): la alternativa "sentencias_ejecutables
+   END" (falta BEGIN) empieza directamente con sentencias_ejecutables, cuyo
+   primer token posible (ID, para una asignación) coincide con el primer
+   token de OTRA sentencia_declarativa (ID, cuando "tipo" es un tipo de
+   usuario vía Tema 23, o incluso el token 'error' en ambos contextos). El
+   parser no puede decidir con 1 token si, tras las declaraciones ya
+   vistas, ese ID es "otra declaración más" o "ya arrancó el cuerpo
+   ejecutable sin BEGIN". Es la misma familia de ambigüedad que la del
+   "programa" documentada más arriba (mismo origen: tipo:ID + Tema 23), y
+   requiere la misma solución de fondo a nivel léxico (lexer hack con un
+   token distinto para identificadores ya registrados como typedef). Se
+   mantiene esta estructura porque es la única forma funcionalmente
+   correcta de detectar "falta de BEGIN" como error explícito; el
+   resultado práctico es que, por defecto, byacc prioriza seguir
+   interpretando como declaración, así que este mensaje específico sólo se
+   dispara con certeza cuando el cuerpo faltante de BEGIN no arranca con
+   ID (por ejemplo, arranca directamente con una sentencia POUT, IF,
+   WHILE, RET, etc., que no son ambiguos). */
 bloque_principal: BEGIN sentencias_ejecutables END
         | sentencias_ejecutables END
             {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, BEGIN.");
-                yyerrok();
             }
         | BEGIN sentencias_ejecutables
             {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, END.");
-                yyerrok();
             }
         ;
 
+/* NOTA (Causa #5, confirmada con y.output real, estado 226: 1
+   shift/reduce, de bajo riesgo): cuando el lookahead es literalmente ';',
+   byacc debe elegir entre shiftearlo (alternativa "| ';'") o reducir la
+   alternativa vacía primero (disparando el error de ';' faltante). Por
+   defecto resuelve con shift, que es exactamente el comportamiento
+   deseado: si el ';' está, se consume normalmente; el error sólo se
+   dispara cuando el lookahead realmente NO es ';'. Es un conflicto
+   técnicamente presente pero resuelto de forma benigna/correcta. */
 opt_punto_coma: /* vacio */
             {
                 yyerror("Error: Falta de ';' al final de las sentencias");
-                yyerrok();
             }
         | ';'
         ;
@@ -126,8 +150,17 @@ sentencia_declarativa: declaracion_variables
                      | declaracion_typedef
                      | error ';'
                         {
-                            imprimirEstructura("Recuperación de error en sentencia declarativa", AnalizadorLexico.lineaActual);
+                            /* Esta recuperación genérica también es la que
+                               termina reportando (con mensaje genérico de
+                               yyerror, ya emitido por el motor de errores
+                               de yacc/byacc al entrar en modo error) los
+                               casos de "falta de operando" y "falta de
+                               operador" dentro de una expresión, ya que la
+                               gramática de "expresion" ya no intenta
+                               distinguirlos puntualmente (ver Causa #1 en
+                               la sección de expresiones). */
                             yyerrok();
+                            imprimirEstructura("Recuperación de error en sentencia declarativa", AnalizadorLexico.lineaActual);
                         }
                      ;
 
@@ -149,7 +182,6 @@ lista_identificadores: ID
         | lista_identificadores ID
             {
                 yyerror("Error: Falta de ',' en declaracion de variables");
-                yyerrok();
             }
         ;
 
@@ -162,7 +194,6 @@ declaracion_funcion: tipo FUNCTION ID '(' parametros_formales ')' sentencias_dec
         | tipo FUNCTION '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END opt_punto_coma
             {
                 yyerror("Error: Falta de nombre en funcion");
-                yyerrok();
             }
         ;
 
@@ -174,23 +205,20 @@ parametros_formales: parametro_formal
                    | parametros_formales ',' parametro_formal
                    ;
 
-/* NOTA: cuando el parámetro es un único ID suelto (sin palabra reservada de
-   tipo delante), es sintácticamente imposible distinguir "falta el tipo"
-   (ID es el nombre) de "falta el nombre" (ID sería un tipo de usuario, Tema
-   23) sin la misma información léxica mencionada arriba. Para tipos básicos
-   (ULONGINT/DOUBLEF, que son palabras reservadas) no hay ambigüedad alguna,
-   por lo que ambas alternativas de error siguen siendo válidas y útiles en
-   el caso general. */
+/* FIX (Causa #2, confirmado con y.output real, estado 120):
+   la alternativa "parametro_formal: ID" generaba un reduce/reduce real
+   contra "tipo: ID" (ambas reducen el mismo ID solo, sin más contexto) y
+   byacc siempre resolvía a favor de "tipo: ID" por estar declarada antes.
+   Consecuencia verificada: "parametro_formal: ID" nunca se ejecutaba
+   ("Rules never reduced"). Se elimina esa alternativa y se fusiona su
+   mensaje dentro de "parametro_formal: tipo": como un ID suelto en esta
+   posición SIEMPRE se reduce primero a "tipo" (ambigüedad irresoluble en
+   LALR(1) sin información léxica extra, ver nota sobre "lexer hack" más
+   arriba), no tiene sentido mantener una rama que jamás se alcanza. */
 parametro_formal: tipo ID
         | tipo
             {
-                yyerror("Error: Falta de nombre en declaracion de funcion");
-                yyerrok();
-            }
-        | ID
-            {
-                yyerror("Error: Falta de tipo en declaracion de funcion");
-                yyerrok();
+                yyerror("Error: Parámetro formal incompleto (falta el nombre; o, si el identificador anterior se pretendía usar como nombre, falta el tipo).");
             }
         ;
 
@@ -241,7 +269,6 @@ clausula_extends: EXTENDS lista_identificadores ';'
         | EXTENDS ';'
             {
                 yyerror("Error: Ausencia de nombre o lista de clases después de extends.");
-                yyerrok();
             }
         ;
 
@@ -254,7 +281,6 @@ declaracion_typedef: TYPEDEF ID '=' '[' lista_valores_enumeracion ']' ';'
         | TYPEDEF ID '=' '[' ']' ';'
             {
                 yyerror("Error: Ausencia de valores para la enumeracion");
-                yyerrok();
             }
         ;
 
@@ -305,8 +331,12 @@ sentencia_ejecutable: sentencia_asignacion
                     | sentencia_invocacion
                     | error ';'
                         {
-                            imprimirEstructura("Recuperación de error en sentencia ejecutable", AnalizadorLexico.lineaActual);
+                            /* Ídem nota en sentencia_declarativa: aquí cae,
+                               entre otros casos, "falta de operando/
+                               operador" dentro de asignaciones, pout, ret,
+                               etc. con mensaje genérico. */
                             yyerrok();
+                            imprimirEstructura("Recuperación de error en sentencia ejecutable", AnalizadorLexico.lineaActual);
                         }
                     ;
 /* FIX (limpieza): se eliminó la alternativa "| ';'" (sentencia vacía).
@@ -383,7 +413,6 @@ sentencia_while : WHILE '(' condicion ')' REPEAT bloque_while
             | WHILE '(' condicion ')' bloque_while
                 {
                     yyerror("Error (Tema 11): Falta palabra clave 'REPEAT' en la sentencia WHILE.");
-                    yyerrok();
                 }
             /* Error: falta el paréntesis de CIERRE ')' de la condición.
                FIX: el mensaje original decía "falta paréntesis de apertura",
@@ -393,7 +422,6 @@ sentencia_while : WHILE '(' condicion ')' REPEAT bloque_while
             | WHILE '(' condicion bloque_while
                 {
                     yyerror("Error sintáctico: Falta paréntesis de cierre ')' en la condición de la sentencia WHILE.");
-                    yyerrok();
                 }
             /* Error: falta el paréntesis de APERTURA '(' de la condición.
                FIX: el mensaje original decía "falta paréntesis de cierre",
@@ -403,7 +431,6 @@ sentencia_while : WHILE '(' condicion ')' REPEAT bloque_while
             | WHILE condicion ')' bloque_while
                 {
                     yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia WHILE.");
-                    yyerrok();
                 }
             ;
 /* PRECAUCIÓN para verificación con la herramienta YACC/BYACC real:
@@ -419,7 +446,6 @@ bloque_while: BEGIN sentencias_ejecutables END ';'
                 {
                     if (val_peek(2) != null && val_peek(2).ival == 0) {
                         yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
-                        yyerrok();
                     } else {
                         imprimirEstructura("Cuerpo de iteración WHILE-REPEAT (bloque)", AnalizadorLexico.lineaActual);
                     }
@@ -437,7 +463,6 @@ bloque_while: BEGIN sentencias_ejecutables END ';'
             | ';'
                 {
                     yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
-                    yyerrok();
                 }
             ;
 
@@ -454,7 +479,6 @@ sentencia_pout : POUT '(' CADENA ')' ';'
             | POUT '(' ')' ';'
                 {
                     yyerror("Error: Falta argumento dentro de la sentencia POUT.");
-                    yyerrok();
                 }
             ;
 
@@ -501,6 +525,29 @@ comparador: '<'
 
 /* 4. Expresiones y Operandos */
 
+/* FIX (Causa #1, confirmado con y.output real):
+   la regla original "expresion: expresion expresion" (falta de operador)
+   y las 4 reglas que se habían agregado para "falta de operando"
+   ("expresion 'op' error") fueron la causa de ~51 de los 58 conflictos
+   reportados (estados 95, 108, 153, 155, 157, 159, 160: 34 shift/reduce
+   y 17 reduce/reduce). El motivo estructural: "expresion expresion" no
+   tiene ningún terminal a su derecha, por lo que en CADA punto donde una
+   expresión termina y el siguiente token podría iniciar otra (ID,
+   constante, TODF, otro operador...), el parser LALR(1) no puede decidir
+   con 1 token de lookahead si cerrar la expresión actual o seguir
+   extendiéndola. Agregar 'error' después de cada operador multiplicó ese
+   mismo problema.
+   Por decisión conjunta (dado que el enunciado exige CERO conflictos), se
+   eliminan ambas familias de reglas. Los errores requeridos "Falta de
+   operando en expresión" y "Falta de operador en expresión" siguen
+   detectándose, pero de forma genérica: al no poder derivar 'expresion'
+   correctamente, la sentencia completa (asignación, pout, ret, condición,
+   etc.) falla y es capturada por la recuperación general
+   "sentencia_declarativa: error ';'" / "sentencia_ejecutable: error ';'"
+   ya presentes en la gramática, que reportan el error sintáctico igual,
+   sólo que sin distinguir puntualmente "operando" de "operador". Esto
+   deja la gramática de expresiones limpia (sin ambigüedad estructural) a
+   costa de un mensaje algo menos específico para esos dos casos. */
 expresion: expresion '+' expresion
         | expresion '-' expresion
         | expresion '*' expresion
@@ -515,40 +562,6 @@ expresion: expresion '+' expresion
                     yyval.ival = val_peek(0).ival;
                     yyval.sval = "-" + val_peek(0).sval;
                 }
-            }
-        /* FIX: se agrega la detección del error requerido "Falta de
-           operando en expresión" (estaba completamente ausente; sólo
-           existía la detección de "falta de operador"). Se agrega una
-           alternativa de error por cada operador binario, usando el
-           token especial 'error' para capturar el caso en que, tras un
-           operador, no hay una expresión válida (por ejemplo "a + ;" o
-           "a + )"). Se fija la precedencia de cada alternativa de error
-           igual a la de su propio operador (%prec) para no alterar la
-           resolución de precedencia/asociatividad ya definida arriba. */
-        | expresion '+' error %prec '+'
-            {
-                yyerror("Error: Falta de operando en expresión (después de '+').");
-                yyerrok();
-            }
-        | expresion '-' error %prec '-'
-            {
-                yyerror("Error: Falta de operando en expresión (después de '-').");
-                yyerrok();
-            }
-        | expresion '*' error %prec '*'
-            {
-                yyerror("Error: Falta de operando en expresión (después de '*').");
-                yyerrok();
-            }
-        | expresion '/' error %prec '/'
-            {
-                yyerror("Error: Falta de operando en expresión (después de '/').");
-                yyerrok();
-            }
-        | expresion expresion
-            {
-                yyerror("Error: Falta de operador en expresion");
-                yyerrok();
             }
         | termino
          ;
@@ -636,8 +649,7 @@ asignacion_en_expresion: ID '=' '(' expresion ')'
             }
         | ID ASIG '(' expresion ')'
             {
-                yyerror("Error: Uso del símbolo de asignación normal (':=') donde debe usarse '=' (Tema 17).");
-                yyerrok();
+                yyerror("Error: Uso del símbolo de asignación normal (':=') donde debe usarse '=' (Tema 17/18).");
             }
         ;
 
@@ -679,8 +691,7 @@ void yyerror(String s) {
     System.err.println(err);
 }
 
-/* Resetea el flag de error del parser para que no suprima */
-/* la emisión de nuevos mensajes de error hasta que logre procesar 3 tokens válidos consecutivos */
+/* Resetea el flag de error del parser */
 
 void yyerrok() {
     yyerrflag = 0;
