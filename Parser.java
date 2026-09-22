@@ -16,7 +16,7 @@
 
 
 
-//#line 2 "gramaticacorr.y"
+//#line 2 "gramatica.y"
 import java.io.*;
 import java.util.*;
 //#line 20 "Parser.java"
@@ -185,6 +185,7 @@ public final static short FRIEND=281;
 public final static short EXTENDS=282;
 public final static short TODF=283;
 public final static short UMINUS=284;
+public final static short PREC_VACIO=285;
 public final static short YYERRCODE=256;
 final static short yylhs[] = {                           -1,
     0,    0,    2,    2,    2,    3,    3,    1,    1,    5,
@@ -464,7 +465,7 @@ yycheck = new short[] {                          7,
 };
 }
 final static short YYFINAL=2;
-final static short YYMAXTOKEN=284;
+final static short YYMAXTOKEN=285;
 final static String yyname[] = {
 "end-of-file",null,null,null,null,null,null,null,null,null,null,null,null,null,
 null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,
@@ -486,6 +487,7 @@ null,null,null,null,null,null,null,"ID","CTE_ULONGINT","CTE_DOUBLEF","CADENA",
 "ASIG","IGUAL_IGUAL","DISTINTO","MENOR_IGUAL","MAYOR_IGUAL","IF","ELSE",
 "END_IF","BEGIN","END","POUT","RET","CLASS","FUNCTION","ULONGINT","DOUBLEF",
 "WHILE","REPEAT","TYPEDEF","PRIVATE","FRIEND","EXTENDS","TODF","UMINUS",
+"PREC_VACIO",
 };
 final static String yyrule[] = {
 "$accept : programa",
@@ -617,7 +619,7 @@ final static String yyrule[] = {
 "asignacion_en_expresion : ID ASIG '(' expresion ')'",
 };
 
-//#line 657 "gramaticacorr.y"
+//#line 698 "gramatica.y"
 
 /* CÓDIGO */
 
@@ -704,7 +706,7 @@ void procesarConstanteNegativaDouble(String lexema) {
         yyerror("Formato numérico inválido en constante doublef: -" + lexema);
     }
 }
-//#line 636 "Parser.java"
+//#line 638 "Parser.java"
 //###############################################################
 // method: yylexdebug : check lexer state
 //###############################################################
@@ -859,38 +861,38 @@ boolean doaction;
       {
 //########## USER-SUPPLIED ACTIONS ##########
 case 1:
-//#line 86 "gramaticacorr.y"
+//#line 121 "gramatica.y"
 {
                 imprimirEstructura("Programa: " + val_peek(3).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 2:
-//#line 90 "gramaticacorr.y"
+//#line 125 "gramatica.y"
 {
                 yyerror("Error: Falta nombre del programa");
                 yyerrok();
             }
 break;
 case 4:
-//#line 117 "gramaticacorr.y"
+//#line 156 "gramatica.y"
 {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, BEGIN.");
             }
 break;
 case 5:
-//#line 121 "gramaticacorr.y"
+//#line 160 "gramatica.y"
 {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, END.");
             }
 break;
 case 6:
-//#line 135 "gramaticacorr.y"
+//#line 176 "gramatica.y"
 {
                 yyerror("Error: Falta de ';' al final de las sentencias");
             }
 break;
 case 14:
-//#line 152 "gramaticacorr.y"
+//#line 193 "gramatica.y"
 {
                             /* Esta recuperación genérica también es la que
                                termina reportando (con mensaje genérico de
@@ -906,105 +908,105 @@ case 14:
                         }
 break;
 case 15:
-//#line 170 "gramaticacorr.y"
+//#line 211 "gramatica.y"
 {
                 imprimirEstructura("Declaración de variables", AnalizadorLexico.lineaActual);
             }
 break;
 case 21:
-//#line 183 "gramaticacorr.y"
+//#line 224 "gramatica.y"
 {
                 yyerror("Error: Falta de ',' en declaracion de variables");
             }
 break;
 case 22:
-//#line 191 "gramaticacorr.y"
+//#line 232 "gramatica.y"
 {
                 imprimirEstructura("Declaración de función: " + val_peek(8).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 23:
-//#line 195 "gramaticacorr.y"
+//#line 236 "gramatica.y"
 {
                 yyerror("Error: Falta de nombre en funcion");
             }
 break;
 case 29:
-//#line 220 "gramaticacorr.y"
+//#line 261 "gramatica.y"
 {
                 yyerror("Error: Parámetro formal incompleto (falta el nombre; o, si el identificador anterior se pretendía usar como nombre, falta el tipo).");
             }
 break;
 case 30:
-//#line 228 "gramaticacorr.y"
+//#line 269 "gramatica.y"
 {
                 imprimirEstructura("Declaración de clase: " + val_peek(4).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 39:
-//#line 248 "gramaticacorr.y"
+//#line 289 "gramatica.y"
 {
                 imprimirEstructura("Declaración de atributo de clase", AnalizadorLexico.lineaActual);
             }
 break;
 case 40:
-//#line 254 "gramaticacorr.y"
+//#line 295 "gramatica.y"
 {
                 imprimirEstructura("Declaración de método de clase: " + val_peek(8).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 41:
-//#line 260 "gramaticacorr.y"
+//#line 301 "gramatica.y"
 {
                 imprimirEstructura("Cláusula friend (Tema 27): " + val_peek(1).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 42:
-//#line 266 "gramaticacorr.y"
+//#line 307 "gramatica.y"
 {
                 imprimirEstructura("Cláusula herencia múltiple extends (Tema 31)", AnalizadorLexico.lineaActual);
             }
 break;
 case 43:
-//#line 270 "gramaticacorr.y"
+//#line 311 "gramatica.y"
 {
                 yyerror("Error: Ausencia de nombre o lista de clases después de extends.");
             }
 break;
 case 44:
-//#line 278 "gramaticacorr.y"
+//#line 319 "gramatica.y"
 {
                 imprimirEstructura("Declaración typedef enumeración (Tema 23): " + val_peek(5).sval, AnalizadorLexico.lineaActual);
             }
 break;
 case 45:
-//#line 282 "gramaticacorr.y"
+//#line 323 "gramatica.y"
 {
                 yyerror("Error: Ausencia de valores para la enumeracion");
             }
 break;
 case 50:
-//#line 299 "gramaticacorr.y"
+//#line 340 "gramatica.y"
 {
                          procesarConstanteNegativaDouble(val_peek(0).sval);
                      }
 break;
 case 51:
-//#line 307 "gramaticacorr.y"
+//#line 348 "gramatica.y"
 {
                                 yyval = new ParserVal();
                                 yyval.ival = 0;
                             }
 break;
 case 52:
-//#line 312 "gramaticacorr.y"
+//#line 353 "gramatica.y"
 {
                                 yyval = new ParserVal();
                                 yyval.ival = val_peek(1).ival + 1;
                             }
 break;
 case 61:
-//#line 333 "gramaticacorr.y"
+//#line 374 "gramatica.y"
 {
                             /* Ídem nota en sentencia_declarativa: aquí cae,
                                entre otros casos, "falta de operando/
@@ -1015,70 +1017,70 @@ case 61:
                         }
 break;
 case 62:
-//#line 351 "gramaticacorr.y"
+//#line 392 "gramatica.y"
 {
                 imprimirEstructura("Sentencia de asignación (:=)", AnalizadorLexico.lineaActual);
             }
 break;
 case 63:
-//#line 359 "gramaticacorr.y"
+//#line 400 "gramatica.y"
 {
                 imprimirEstructura("Asignación a atributo de objeto (Tema 28/31)", AnalizadorLexico.lineaActual);
             }
 break;
 case 68:
-//#line 375 "gramaticacorr.y"
+//#line 416 "gramatica.y"
 {
                     imprimirEstructura("Sentencia IF", AnalizadorLexico.lineaActual);
                 }
 break;
 case 69:
-//#line 380 "gramaticacorr.y"
+//#line 421 "gramatica.y"
 {
                     yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia IF.");
                     yyerrok();
                 }
 break;
 case 70:
-//#line 386 "gramaticacorr.y"
+//#line 427 "gramatica.y"
 {
                     yyerror("Error sintáctico: Falta paréntesis de cierre ')' o condición inválida en la sentencia IF.");
                     yyerrok();
                 }
 break;
 case 71:
-//#line 392 "gramaticacorr.y"
+//#line 433 "gramatica.y"
 {
                     yyerror("Error sintáctico: Falta la palabra clave 'END_IF' al final del IF.");
                     yyerrok();
                 }
 break;
 case 76:
-//#line 409 "gramaticacorr.y"
+//#line 450 "gramatica.y"
 {
                     imprimirEstructura("Sentencia WHILE-REPEAT (Tema 11)", AnalizadorLexico.lineaActual);
                 }
 break;
 case 77:
-//#line 414 "gramaticacorr.y"
+//#line 455 "gramatica.y"
 {
                     yyerror("Error (Tema 11): Falta palabra clave 'REPEAT' en la sentencia WHILE.");
                 }
 break;
 case 78:
-//#line 423 "gramaticacorr.y"
+//#line 464 "gramatica.y"
 {
                     yyerror("Error sintáctico: Falta paréntesis de cierre ')' en la condición de la sentencia WHILE.");
                 }
 break;
 case 79:
-//#line 432 "gramaticacorr.y"
+//#line 473 "gramatica.y"
 {
                     yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia WHILE.");
                 }
 break;
 case 80:
-//#line 446 "gramaticacorr.y"
+//#line 487 "gramatica.y"
 {
                     if (val_peek(2) != null && val_peek(2).ival == 0) {
                         yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
@@ -1088,61 +1090,61 @@ case 80:
                 }
 break;
 case 81:
-//#line 454 "gramaticacorr.y"
+//#line 495 "gramatica.y"
 {
                     imprimirEstructura("Cuerpo de iteración WHILE-REPEAT (sentencia única)", AnalizadorLexico.lineaActual);
                 }
 break;
 case 82:
-//#line 464 "gramaticacorr.y"
+//#line 505 "gramatica.y"
 {
                     yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
                 }
 break;
 case 83:
-//#line 472 "gramaticacorr.y"
+//#line 513 "gramatica.y"
 {
                     imprimirEstructura("Sentencia POUT con cadena (Tema 9)", AnalizadorLexico.lineaActual);
                 }
 break;
 case 84:
-//#line 476 "gramaticacorr.y"
+//#line 517 "gramatica.y"
 {
                     imprimirEstructura("Sentencia POUT con expresión", AnalizadorLexico.lineaActual);
                 }
 break;
 case 85:
-//#line 480 "gramaticacorr.y"
+//#line 521 "gramatica.y"
 {
                     yyerror("Error: Falta argumento dentro de la sentencia POUT.");
                 }
 break;
 case 86:
-//#line 488 "gramaticacorr.y"
+//#line 529 "gramatica.y"
 {
                 imprimirEstructura("Sentencia RET con retorno", AnalizadorLexico.lineaActual);
             }
 break;
 case 87:
-//#line 492 "gramaticacorr.y"
+//#line 533 "gramatica.y"
 {
                 imprimirEstructura("Sentencia RET sin expresión", AnalizadorLexico.lineaActual);
             }
 break;
 case 88:
-//#line 500 "gramaticacorr.y"
+//#line 541 "gramatica.y"
 {
                 imprimirEstructura("Invocación a función como sentencia", AnalizadorLexico.lineaActual);
             }
 break;
 case 89:
-//#line 508 "gramaticacorr.y"
+//#line 549 "gramatica.y"
 {
                 imprimirEstructura("Llamada a método como sentencia", AnalizadorLexico.lineaActual);
             }
 break;
 case 101:
-//#line 556 "gramaticacorr.y"
+//#line 597 "gramatica.y"
 {
                 if (val_peek(0) != null && val_peek(0).ival == CTE_DOUBLEF) {
                     procesarConstanteNegativaDouble(val_peek(0).sval);
@@ -1155,7 +1157,7 @@ case 101:
             }
 break;
 case 103:
-//#line 570 "gramaticacorr.y"
+//#line 611 "gramatica.y"
 {
                 yyval = new ParserVal();
                 yyval.ival = ID;
@@ -1163,7 +1165,7 @@ case 103:
             }
 break;
 case 104:
-//#line 576 "gramaticacorr.y"
+//#line 617 "gramatica.y"
 {
                 yyval = new ParserVal();
                 yyval.ival = CTE_ULONGINT;
@@ -1171,7 +1173,7 @@ case 104:
             }
 break;
 case 105:
-//#line 582 "gramaticacorr.y"
+//#line 623 "gramatica.y"
 {
                 yyval = new ParserVal();
                 yyval.ival = CTE_DOUBLEF;
@@ -1179,36 +1181,36 @@ case 105:
             }
 break;
 case 112:
-//#line 598 "gramaticacorr.y"
+//#line 639 "gramatica.y"
 {
                     imprimirEstructura("Invocación con orden obligatorio de evaluación (Tema 19)", AnalizadorLexico.lineaActual);
                 }
 break;
 case 122:
-//#line 621 "gramaticacorr.y"
+//#line 662 "gramatica.y"
 {
                 procesarConstanteNegativaDouble(val_peek(0).sval);
             }
 break;
 case 124:
-//#line 632 "gramaticacorr.y"
+//#line 673 "gramatica.y"
 {
                 imprimirEstructura("Conversión explícita todf (Tema 33)", AnalizadorLexico.lineaActual);
             }
 break;
 case 125:
-//#line 647 "gramaticacorr.y"
+//#line 688 "gramatica.y"
 {
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);
             }
 break;
 case 126:
-//#line 651 "gramaticacorr.y"
+//#line 692 "gramatica.y"
 {
                 yyerror("Error: Uso del símbolo de asignación normal (':=') donde debe usarse '=' (Tema 17/18).");
             }
 break;
-//#line 1135 "Parser.java"
+//#line 1137 "Parser.java"
 //########## END OF USER-SUPPLIED ACTIONS ##########
     }//switch
     //#### Now let's reduce... ####

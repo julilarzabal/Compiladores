@@ -1,45 +1,51 @@
-import java.util.List;
-import java.util.ArrayList;
 import java.io.IOException;
 
-/*
- * // Generado con asistencia de IA (Claude, Anthropic) para que el
- * // consumidor de tokens compile e integre con los cambios de
- * // AnalizadorLexico y AccionSemantica.
- */
-
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         if (args.length < 1) {
             System.err.println("Uso: java Main <archivo-fuente>");
             return;
         }
 
-        AnalizadorLexico lexico = new AnalizadorLexico(args[0]); // Archivo pasado por parámetro
-        List<Token> tokensDetectados = new ArrayList<>();
-        StringBuilder buffer = new StringBuilder(); // Buffer para acumular caracteres del token
+        try {
+            // 1. Inicializar el Analizador Léxico
+            AnalizadorLexico lexico = new AnalizadorLexico(args[0]);
+            
+            // 2. Inicializar el Parser (Analizador Sintáctico) generado por YACC
+            Parser parser = new Parser(lexico);
 
-        Token token = lexico.getToken(buffer);
+            System.out.println("==========================================");
+            System.out.println("        INICIANDO COMPILACIÓN             ");
+            System.out.println("==========================================");
 
-        // Consumidor de tokens: se ejecuta mientras no sea Fin de Archivo (EOF)
-        while (token == null || !"EOF".equals(token.getTipo())) {
-            /*
-            Evaluación token == null (true): Al ocurrir un error léxico (o un
-            identificador inválido), token vale null. Como la primera parte
-            de la condición (token == null) es verdadera, el operador ||
-            (OR) no evalúa el lado derecho y decide entrar directamente al
-            while, pidiendo el próximo token. Evita que de error al intentar acceder a token.getTipo() cuando token es null.
-            */
-            if (token != null) {
-                tokensDetectados.add(token);
-                System.out.println("Token detectado: " + token);
+            // 3. Ejecutar el análisis sintáctico (internamente llama a lexico.yylex())
+            parser.yyparse(); 
+
+            // 4. Imprimir las Estructuras Sintácticas detectadas
+            System.out.println("\n--- Estructuras Sintácticas Detectadas ---");
+            if (parser.getEstructurasDetectadas().isEmpty()) {
+                System.out.println("No se detectaron estructuras (o hubo error temprano).");
+            } else {
+                for (String est : parser.getEstructurasDetectadas()) {
+                    System.out.println(est);
+                }
             }
 
-            // Solicita el siguiente token al Analizador Léxico
-            token = lexico.getToken(buffer);
-        }
+            // 5. Imprimir los Errores (Léxicos salen por consola al instante, los sintácticos se acumulan)
+            System.out.println("\n--- Reporte de Errores Sintácticos ---");
+            if (parser.getErrores().isEmpty()) {
+                System.out.println("No se encontraron errores sintácticos.");
+            } else {
+                for (String err : parser.getErrores()) {
+                    System.out.println(err);
+                }
+            }
 
-        // Al finalizar la lectura completa del archivo, imprime el reporte final
-        TablaSimbolos.imprimirTabla(); 
+            // 6. Imprimir la Tabla de Símbolos
+            TablaSimbolos.imprimirTabla();
+
+        } catch (IOException e) {
+            System.err.println("Error al leer el archivo: " + e.getMessage());
+        }
     }
 }

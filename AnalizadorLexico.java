@@ -409,6 +409,8 @@ public class AnalizadorLexico {
             token = getToken(bufferToken);
         }
 
+        System.out.println("Token detectado: " + token.getLexema() + " | Tipo: " + token.getTipo());
+
         if ("EOF".equals(token.getTipo())) {
             return 0; // Marca estándar de fin de entrada para YACC
         }

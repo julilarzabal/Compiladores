@@ -177,7 +177,6 @@
  125  asignacion_en_expresion : ID '=' '(' expresion ')'
  126                          | ID ASIG '(' expresion ')'
 
-0: shift/reduce conflict (shift 1, reduce 8) on ID
 state 0
 	$accept : . programa $end  (0)
 	sentencias_declarativas : .  (8)
@@ -214,8 +213,6 @@ state 2
 	$end  accept
 
 
-3: shift/reduce conflict (shift 5, reduce 51) on error
-3: shift/reduce conflict (shift 6, reduce 51) on ID
 state 3
 	programa : sentencias_declarativas . bloque_principal opt_punto_coma  (2)
 	sentencias_declarativas : sentencias_declarativas . sentencia_declarativa  (9)
@@ -244,8 +241,6 @@ state 3
 	tipo  goto 19
 
 
-4: shift/reduce conflict (shift 5, reduce 51) on error
-4: shift/reduce conflict (shift 6, reduce 51) on ID
 state 4
 	programa : ID sentencias_declarativas . bloque_principal opt_punto_coma  (1)
 	sentencias_declarativas : sentencias_declarativas . sentencia_declarativa  (9)
@@ -2615,7 +2610,6 @@ state 219
 	.  error
 
 
-220: shift/reduce conflict (shift 25, reduce 6) on ';'
 state 220
 	bloque_ejecutable : BEGIN sentencias_ejecutables END . opt_punto_coma  (75)
 	opt_punto_coma : .  (6)
@@ -3010,11 +3004,5 @@ state 258
 	.  reduce 40
 
 
-State 0 contains 1 shift/reduce conflict.
-State 3 contains 2 shift/reduce conflicts.
-State 4 contains 2 shift/reduce conflicts.
-State 220 contains 1 shift/reduce conflict.
-
-
-44 terminals, 52 nonterminals
+45 terminals, 52 nonterminals
 127 grammar rules, 259 states
