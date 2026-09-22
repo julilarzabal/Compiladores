@@ -27,6 +27,13 @@ public class TablaSimbolos {
         // Carga de Palabras Reservadas específicas de nuestro grupo (insensibles a mayúsculas/minúsculas)
         cargarPalabraReservada("ulongint"); // Tema 6
         cargarPalabraReservada("doublef");  // Tema 8
+        cargarPalabraReservada("while");    // Tema 11
+        cargarPalabraReservada("repeat");   // Tema 11
+        cargarPalabraReservada("typedef");  // Tema 23
+        cargarPalabraReservada("private");  // Tema 27
+        cargarPalabraReservada("friend");   // Tema 27
+        cargarPalabraReservada("extends");  // Tema 31
+        cargarPalabraReservada("todf");     // Tema 33
     }
 
     private static void cargarPalabraReservada(String pr) {

@@ -62,19 +62,21 @@ public class AnalizadorLexico {
     public static final int COL_PAR_IZQ    = 16; // '('
     public static final int COL_PAR_DER    = 17; // ')'
     public static final int COL_COMA       = 18; // ','
-    public static final int COL_PUNTO_COMA = 19; // ';'
+    public static final int COL_PUNTO_COMA   = 19; // ';'
+    public static final int COL_CORCHETE_IZQ = 20; // '['
+    public static final int COL_CORCHETE_DER = 21; // ']'
 
-    public static final int COL_LETRA_D    = 20;  // 'd', 'D' (Exponente DOUBLEF)
-    public static final int COL_LETRA_U    = 21;  // 'u', 'U' (Sufijo $ul)
-    public static final int COL_LETRA_L    = 22;  // 'l', 'L' (Sufijo $ul)
-    public static final int COL_LETRA      = 23;  // Otras letras (a-z, A-Z)
-    public static final int COL_DIGITO     = 24;  // '0' al '9'
+    public static final int COL_LETRA_D    = 22;  // 'd', 'D' (Exponente DOUBLEF)
+    public static final int COL_LETRA_U    = 23;  // 'u', 'U' (Sufijo $ul)
+    public static final int COL_LETRA_L    = 24;  // 'l', 'L' (Sufijo $ul)
+    public static final int COL_LETRA      = 25;  // Otras letras (a-z, A-Z)
+    public static final int COL_DIGITO     = 26;  // '0' al '9'
 
-    public static final int COL_EOF        = 25; // Fin de archivo (EOF / '\0')
-    public static final int COL_OTRO       = 26; // Carácter no reconocido / error
+    public static final int COL_EOF        = 27; // Fin de archivo (EOF / '\0')
+    public static final int COL_OTRO       = 28; // Carácter no reconocido / error
 
     // Cantidad total de columnas en las matrices
-    public static final int CANT_COLUMNAS  = 27;
+    public static final int CANT_COLUMNAS  = 29;
     public static final int CANT_ESTADOS   = 22; // Estados 0..21 (21 = ESTADO_FINAL)
     public static final int ESTADO_FINAL   = 21; // Estado final de aceptación
     public static final int ESTADO_ERROR   = -1;  // Estado de error
@@ -92,6 +94,8 @@ public class AnalizadorLexico {
             case '.': return COL_PUNTO;
             case '{': return COL_LLAVE_IZQ;
             case '}': return COL_LLAVE_DER;
+            case '[': return COL_CORCHETE_IZQ;
+            case ']': return COL_CORCHETE_DER;
             case ':': return COL_DOS_PUNTOS;
             case '=': return COL_IGUAL;
             case '>': return COL_MAYOR;
@@ -151,6 +155,7 @@ public class AnalizadorLexico {
     private final Deque<Character> pushback = new ArrayDeque<>();
 
     public AnalizadorLexico(String rutaArchivo) throws IOException {
+        lineaActual = 1;
         this.fuente = new String(Files.readAllBytes(Paths.get(rutaArchivo))).toCharArray();
         if (!matricesCargadas) {
             cargarMatrices(matrizEstados, matrizAcciones);
@@ -207,6 +212,8 @@ public class AnalizadorLexico {
             COL_PAR_DER,
             COL_COMA,
             COL_PUNTO_COMA,
+            COL_CORCHETE_IZQ,
+            COL_CORCHETE_DER,
         };
 
         for (int col : columnas1Paso) {
@@ -299,6 +306,8 @@ public class AnalizadorLexico {
         matrizAcciones[20][COL_LETRA] = AccionSemantica.AS_Error;
         matrizAcciones[20][COL_DIGITO] = AccionSemantica.AS_Error;
 
+        Arrays.fill(matrizEstados[8], ESTADO_FINAL);
+        Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Entregar_Recircular);
         matrizEstados[8][COL_DIGITO] = 9;
         matrizAcciones[8][COL_DIGITO] = AccionSemantica.AS_Acumular;
         Arrays.fill(matrizEstados[9], ESTADO_FINAL);
@@ -384,5 +393,109 @@ public class AnalizadorLexico {
         // próximo token.
         return null;
     }
-    // fin
+
+    public ParserVal yylval = new ParserVal();
+    private final StringBuilder bufferToken = new StringBuilder();
+
+    /**
+     * Integración con BYacc/J:
+     * Devuelve el código entero del siguiente token detectado.
+     * Carga yylval con la referencia al objeto Simbolo para identificadores,
+     * constantes y cadenas.
+     */
+    public int yylex() {
+        Token token = getToken(bufferToken);
+        while (token == null) {
+            token = getToken(bufferToken);
+        }
+
+        if ("EOF".equals(token.getTipo())) {
+            return 0; // Marca estándar de fin de entrada para YACC
+        }
+
+        return mapearTokenAYacc(token);
+    }
+
+    private int mapearTokenAYacc(Token token) {
+        String tipo = token.getTipo();
+        String lexema = token.getLexema();
+
+        if ("PALABRA_RESERVADA".equals(tipo)) {
+            switch (lexema.toLowerCase()) {
+                case "if": return Parser.IF;
+                case "else": return Parser.ELSE;
+                case "end_if": return Parser.END_IF;
+                case "begin": return Parser.BEGIN;
+                case "end": return Parser.END;
+                case "pout": return Parser.POUT;
+                case "ret": return Parser.RET;
+                case "class": return Parser.CLASS;
+                case "function": return Parser.FUNCTION;
+                case "ulongint": return Parser.ULONGINT;
+                case "doublef": return Parser.DOUBLEF;
+                case "while": return Parser.WHILE;
+                case "repeat": return Parser.REPEAT;
+                case "typedef": return Parser.TYPEDEF;
+                case "private": return Parser.PRIVATE;
+                case "friend": return Parser.FRIEND;
+                case "extends": return Parser.EXTENDS;
+                case "todf": return Parser.TODF;
+            }
+        }
+
+        if ("IDENTIFICADOR".equals(tipo)) {
+            Simbolo s = TablaSimbolos.buscar(lexema);
+            yylval = new ParserVal(s);
+            yylval.sval = lexema;
+            yylval.ival = Parser.ID;
+            return Parser.ID;
+        }
+
+        if ("CONSTANTE_ULONGINT".equals(tipo)) {
+            Simbolo s = TablaSimbolos.buscar(lexema);
+            yylval = new ParserVal(s);
+            yylval.sval = lexema;
+            yylval.ival = Parser.CTE_ULONGINT;
+            return Parser.CTE_ULONGINT;
+        }
+
+        if ("CONSTANTE_DOUBLEF".equals(tipo)) {
+            Simbolo s = TablaSimbolos.buscar(lexema);
+            yylval = new ParserVal(s);
+            yylval.sval = lexema;
+            yylval.ival = Parser.CTE_DOUBLEF;
+            return Parser.CTE_DOUBLEF;
+        }
+
+        if ("CADENA".equals(tipo)) {
+            Simbolo s = TablaSimbolos.buscar(lexema);
+            yylval = new ParserVal(s);
+            yylval.sval = lexema;
+            yylval.ival = Parser.CADENA;
+            return Parser.CADENA;
+        }
+
+        if ("OP_ASIGNACION".equals(tipo)) {
+            return Parser.ASIG;
+        }
+        if ("OP_COMPARACION_IGUAL".equals(tipo)) {
+            return Parser.IGUAL_IGUAL;
+        }
+        if ("OP_COMPARACION_DISTINTO".equals(tipo)) {
+            return Parser.DISTINTO;
+        }
+        if ("OP_MAYOR_IGUAL".equals(tipo)) {
+            return Parser.MAYOR_IGUAL;
+        }
+        if ("OP_MENOR_IGUAL".equals(tipo)) {
+            return Parser.MENOR_IGUAL;
+        }
+
+        // Operadores de un solo carácter o símbolos: se devuelve su valor ASCII
+        if (lexema.length() == 1) {
+            return (int) lexema.charAt(0);
+        }
+
+        return -1;
+    }
 }
