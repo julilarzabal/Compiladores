@@ -43,17 +43,13 @@ public class TablaSimbolos {
         tabla.put(pr.toLowerCase(), s);
     }
 
-    /**
-     * Busca un símbolo en la Tabla de Símbolos.
-     */
+    // busca un simbolo en la tabla de simbolos
     public static Simbolo buscar(String lexema) {
         if (lexema == null) return null;
         return tabla.get(lexema.toLowerCase());
     }
 
-    /**
-     * Inserta un símbolo si no existe, o retorna la referencia si ya está presente.
-     */
+    // si no existe el simbolo, lo agrega, si ya existe devuelve la referencia al simbolo existente
     public static Simbolo alta(String lexema, int idToken) {
         String clave = lexema.toLowerCase();
         if (tabla.containsKey(clave)) {
@@ -64,17 +60,13 @@ public class TablaSimbolos {
         return nuevo;
     }
 
-    /**
-     * Verifica si un lexema corresponde a una Palabra Reservada.
-     */
+    // verifica si un lexema es una palabra reservada
     public static boolean esPalabraReservada(String lexema) {
         Simbolo s = buscar(lexema);
         return s != null && s.getIdToken() == TOKEN_PALABRA_RESERVADA;
     }
 
-    /**
-     * Imprime el contenido de la Tabla de Símbolos para las salidas del TP01.
-     */
+    // imprime el contenido de la tabla de simbolos
     public static void imprimirTabla() {
         System.out.println("\n==========================================");
         System.out.println("       CONTENIDO DE LA TABLA DE SÍMBOLOS   ");

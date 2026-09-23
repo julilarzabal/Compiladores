@@ -5,37 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
-/**
- * AnalizadorLexico
- * ----------------
- * Se corrigieron algunos problemas de compilación / diseño que traía el
- * archivo original, necesarios para que funcione el mecanismo de
- * "recirculación" de caracteres que pide AccionSemantica:
- *
- *  1) cargarMatrices() y getToken() estaban declarados FUERA de la clase
- *     (después de la llave de cierre) -> no compila. Ahora todo está
- *     dentro de una sola clase AnalizadorLexico.
- *  2) cargarMatrices() recibía "AccionSemantica[][] matrizAcciones" pero
- *     se le cargan enteros (AccionSemantica.AS_Entregar, AccionSemantica.AS_Acumular, etc.) -> se corrigió
- *     a "int[][] matrizAcciones".
- *  3. Arrays.fill(matrizAcciones[1], AS_FINALIZAR_IDENTIFICADOR) usaba una
- *     constante que no existe -> se corrigió a AccionSemantica.AS_Procesar_ID.
- *  4) getColumna() tenía un switch con "default: return COL_OTRO" y DESPUÉS
- *     código para letras/dígitos/EOF: ese código queda inalcanzable y no
- *     compila. Se reordenó: primero los casos puntuales (sin default en el
- *     switch), después las comprobaciones de letra/dígito/EOF, y al final
- *     el catch-all COL_OTRO.
- *  5) No existían el constructor, ni los campos matrizEstados/matrizAcciones,
- *     ni leerSiguienteCaracter(), ni el mecanismo de pushback -> se agregaron.
- *  6) Faltaba corregir un pequeño bug de la especificación: un identificador
- *     no puede empezar con '_', pero el estado 0 no tenía transición definida
- *     para COL_GUION_BAJO -> se agregó como error léxico explícito.
- *
- * // Generado con asistencia de IA (Claude, Anthropic) para las partes
- * // marcadas más abajo. Prompt: "corregir los problemas de compilación y
- * // agregar el mecanismo de pushback necesario para que AccionSemantica
- * // pueda recircular caracteres". Revisar y poder explicar en la defensa.
- */
+
 public class AnalizadorLexico {
 
     public static int lineaActual = 1; // Contador de líneas para reportes de errores y warnings
@@ -82,7 +52,6 @@ public class AnalizadorLexico {
     public static final int ESTADO_ERROR   = -1;  // Estado de error
 
     // Devuelve el índice de columna correspondiente al carácter ingresado.
-    // (arreglado: antes había código inalcanzable después del switch)
     public static int getColumna(char c) {
         // Símbolos, operadores y delimitadores puntuales
         switch (c) {
@@ -147,9 +116,7 @@ public class AnalizadorLexico {
     private static final int[][] matrizAcciones = new int[CANT_ESTADOS][CANT_COLUMNAS];
     private static boolean matricesCargadas = false;
 
-    // ------------------------------------------------------------------
-    // Fuente a analizar + mecanismo de pushback (generado con asistencia de IA)
-    // ------------------------------------------------------------------
+
     private final char[] fuente;
     private int posicion = 0;
     private final Deque<Character> pushback = new ArrayDeque<>();
@@ -171,13 +138,8 @@ public class AnalizadorLexico {
         return fuente[posicion++];
     }
 
-    /**
-     * Lee el siguiente carácter a procesar: si hay algo en el buffer de
-     * pushback (un carácter que una acción semántica devolvió al flujo),
-     * se devuelve eso primero; si no, se lee un carácter nuevo del archivo.
-     * El contador de línea sólo se incrementa en lecturas NUEVAS, nunca al
-     * reprocesar un carácter recirculado (para no contarlo dos veces).
-     */
+
+    //lee le siguiente caracter a procesar: si hay algo en buffer de pushback, se devuelve eso, si no, se lee un caracter nuevo del archivo
     private char leerSiguienteCaracter() {
         char c;
         if (!pushback.isEmpty()) {
@@ -191,7 +153,7 @@ public class AnalizadorLexico {
         return c;
     }
 
-    /** Devuelve un carácter al flujo de entrada para que se vuelva a leer. */
+    //Devuelve un carácter al flujo de entrada para que se vuelva a leer.
     private void devolverCaracter(char c) {
         pushback.push(c);
     }
@@ -253,12 +215,11 @@ public class AnalizadorLexico {
         matrizAcciones[0][COL_ESPACIO] = AccionSemantica.AS_Descartar;
         matrizAcciones[0][COL_SALTO_LINEA] = AccionSemantica.AS_Descartar;
 
-        // Parte hecha con el prompt 2
-        // Paso 1: Rellenar la fila 1 completa diciendo que CUALQUIER carácter hace transicionar al Estado Final (F)
+        
+        
         Arrays.fill(matrizEstados[1], ESTADO_FINAL);
-        Arrays.fill(matrizAcciones[1], AccionSemantica.AS_Procesar_ID); // corregido: antes decía AS_FINALIZAR_IDENTIFICADOR (no existe)
+        Arrays.fill(matrizAcciones[1], AccionSemantica.AS_Procesar_ID); 
 
-        // Paso 2: Sobrescribir ÚNICAMENTE las excepciones (permanecer en Estado 1)
         int[] columnasQueMantieneEnEstado1 = {
             COL_LETRA,
             COL_LETRA_D,
@@ -272,7 +233,6 @@ public class AnalizadorLexico {
             matrizEstados[1][col] = 1;
             matrizAcciones[1][col] = AccionSemantica.AS_Acumular;
         }
-        // Fin parte hecha con el prompt 2
 
         matrizEstados[2][COL_IGUAL] = ESTADO_FINAL;
         matrizAcciones[2][COL_IGUAL] = AccionSemantica.AS_Entregar;
@@ -355,9 +315,7 @@ public class AnalizadorLexico {
         matrizAcciones[17][COL_LLAVE_DER] = AccionSemantica.AS_Procesar_Comentario;
     }
 
-    // generado por prompt 5 (corregido: ahora sí queda dentro de la clase,
-    // usa las matrices y campos reales, y respeta el resultado de
-    // AccionSemantica.ejecutar() para decidir si recircula el carácter)
+
     public Token getToken(StringBuilder buffer) {
         int estadoActual = 0; // Se reinicia el estado para CADA token
         buffer.setLength(0);  // Se reinicia el buffer para CADA token
@@ -374,8 +332,7 @@ public class AnalizadorLexico {
             int accion = matrizAcciones[estadoActual][columna];
             AccionSemantica.Resultado resultado = AccionSemantica.ejecutar(accion, c, lineaActual, buffer);
 
-            // Si la acción semántica indica que el carácter NO fue consumido,
-            // se devuelve al flujo de entrada para volver a leerlo después.
+            // Si la acción semántica indica que el carácter NO fue consumido, se devuelve al flujo de entrada para volver a leerlo después.
             if (!resultado.consumido) {
                 devolverCaracter(c);
             }
@@ -387,22 +344,15 @@ public class AnalizadorLexico {
             }
         }
 
-        // Se llegó a ESTADO_FINAL sin token (ej. identificador inválido) o a
-        // ESTADO_ERROR: en ambos casos ya se informó por AccionSemantica y no
-        // hay token que entregar. El consumidor (main) simplemente pedirá el
-        // próximo token.
+        // Se llegó a ESTADO_FINAL sin token (ej. identificador inválido) o a ESTADO_ERROR: en ambos casos ya se informó por AccionSemantica y no
+        // hay token que entregar. El consumidor (main) simplemente pedirá el próximo token.
         return null;
     }
 
     public ParserVal yylval = new ParserVal();
     private final StringBuilder bufferToken = new StringBuilder();
 
-    /**
-     * Integración con BYacc/J:
-     * Devuelve el código entero del siguiente token detectado.
-     * Carga yylval con la referencia al objeto Simbolo para identificadores,
-     * constantes y cadenas.
-     */
+
     public int yylex() {
         Token token = getToken(bufferToken);
         while (token == null) {

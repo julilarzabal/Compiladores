@@ -17,11 +17,6 @@ import java.util.*;
 %token DISTINTO         /* != */
 %token MENOR_IGUAL      /* <= */
 %token MAYOR_IGUAL      /* >= */
-/* NOTA (FIX): se eliminó cualquier intento de declarar/usar ':=' como literal
-   de comillas simples. Un literal yacc entre comillas simples debe ser UN
-   SOLO carácter; ':=' de dos caracteres no es válido como token literal.
-   El token correcto para ':=' ya existe y es ASIG; se usa ASIG en todo el
-   archivo. */
 
 /* Palabras Reservadas */
 %token IF
@@ -44,35 +39,12 @@ import java.util.*;
 %token TODF
 
 /* Precedencia y Asociatividad de Operadores */
-%left '+' '-'
+%left '+' '-'      // %left significa que es asociativa a izquierda
 %left '*' '/'
-%left UMINUS
-/* UMINUS es un símbolo o token ficticio inventado en las declaraciones para representar el menos unario */
-/* Tiene mayor precedencia el último declarado, y menor el primero */
+%left UMINUS       //como esta abajo mayor precedencia
+/* EL UMINUS es el de mayor precedencia, entonces este el signo menos operando sobre un solo elemento, se ignora la regla de prioridad normal de la resta y aplica la de IMINUS */
 
-/* ============================================================================
-   ELIMINACIÓN DE LOS 6 CONFLICTOS SHIFT/REDUCE RESIDUALES (estados 0, 3, 4 y
-   el de "opt_punto_coma" tras BEGIN sentencias_ejecutables END).
-   Los 6 conflictos eran, en los 4 casos, una disputa entre "shiftear" un
-   token (ID, error o ';') o reducir de inmediato una producción vacía
-   (sentencias_declarativas: vacio / sentencias_ejecutables: vacio /
-   opt_punto_coma: vacio). Yacc ya los resolvía por defecto a favor del
-   shift, y ese comportamiento por defecto es exactamente el deseado (está
-   documentado en cada regla más abajo). En vez de reescribir la gramática
-   con el token 'error' (lo que además de más invasivo, en "sentencias_
-   ejecutables"/"sentencias_declarativas" haría que se descarte el primer
-   token real de una declaración o sentencia válida, rompiendo casos que
-   hoy funcionan), se declara precedencia explícita: el token ficticio
-   PREC_VACIO (de precedencia baja, nunca lo devuelve el léxico) se asigna
-   con %prec a las 3 producciones vacías involucradas, y los tokens ID,
-   error y ';' quedan con precedencia mayor que PREC_VACIO. Así, en los 4
-   estados en conflicto, "shift" sigue ganando siempre frente a "reduce
-   vacío" (verificado con byacc: la tabla de estados resultante es
-   IDÉNTICA a la anterior, sólo que ahora resuelta por precedencia en vez
-   de por la regla por defecto), pero como la ambigüedad queda resuelta
-   por precedencia declarada, byacc deja de reportarla como conflicto.
-   Resultado verificado: "byaccj: 0 shift/reduce conflicts" (antes: 6).
-   ============================================================================ */
+
 %nonassoc PREC_VACIO
 %left ID
 %left error
@@ -85,37 +57,8 @@ import java.util.*;
 
 %%
 
-/* 1. Estructura Principal del Programa                          */
+/* 1. Estructura Principal del Programa       */                 
 
-/* ============================================================================
-   NOTA IMPORTANTE (limitación estructural, no corregible sólo en el .y):
-   La segunda alternativa de "programa" (nombre de programa ausente) y la
-   regla "tipo: ID" (tipos definidos por el usuario, Tema 23) comparten el
-   mismo prefijo: un ID suelto al comienzo de la entrada. Un parser LALR(1)
-   NO puede decidir, con un solo token de lookahead, si ese primer ID es el
-   nombre del programa o el nombre de un tipo definido por typedef (cuando
-   además falta el nombre del programa). Esto es el mismo problema clásico
-   de "typedef vs. identificador" que tienen los compiladores de C, y su
-   solución estándar es a nivel LÉXICO (el "lexer hack"): el Analizador
-   Léxico debe consultar la Tabla de Símbolos y devolver un token distinto
-   (p.ej. TYPE_ID) cuando el identificador leído ya fue registrado como
-   nombre de tipo por un TYPEDEF anterior, en lugar de devolver siempre ID.
-   Mientras el léxico no distinga ambos casos, esta ambigüedad puntual
-   (nombre de programa faltante + primera declaración con un tipo de
-   usuario) puede seguir generando conflicto. Para el caso general (tipos
-   básicos, que son palabras reservadas distintas de ID) NO hay conflicto.
-   Se mantiene esta estructura (necesaria funcionalmente) documentando la
-   limitación en vez de "parchearla" con el token 'error', porque usar
-   'error' aquí haría que se descarte el primer token de una declaración
-   real, rompiendo el reconocimiento de esa declaración.
-   El conflicto shift/reduce que esto generaba en el estado 0 (sobre ID)
-   ya NO aparece en el reporte de byacc: se resuelve por precedencia
-   declarada (ver bloque PREC_VACIO más arriba), a favor del shift, que es
-   el mismo comportamiento que ya tenía por defecto. La limitación
-   estructural descripta en este párrafo sigue existiendo conceptualmente
-   (sigue siendo el "lexer hack" pendiente), sólo que ahora resuelta de
-   forma determinística y sin conflicto reportado.
-   ============================================================================ */
 
 programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             {
@@ -128,29 +71,6 @@ programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             }
         ;
 
-/* NOTA (Causa #4, confirmada con y.output real, estados 3 y 4: 4
-   shift/reduce conflicts en total): la alternativa "sentencias_ejecutables
-   END" (falta BEGIN) empieza directamente con sentencias_ejecutables, cuyo
-   primer token posible (ID, para una asignación) coincide con el primer
-   token de OTRA sentencia_declarativa (ID, cuando "tipo" es un tipo de
-   usuario vía Tema 23, o incluso el token 'error' en ambos contextos). El
-   parser no puede decidir con 1 token si, tras las declaraciones ya
-   vistas, ese ID es "otra declaración más" o "ya arrancó el cuerpo
-   ejecutable sin BEGIN". Es la misma familia de ambigüedad que la del
-   "programa" documentada más arriba (mismo origen: tipo:ID + Tema 23), y
-   requiere la misma solución de fondo a nivel léxico (lexer hack con un
-   token distinto para identificadores ya registrados como typedef). Se
-   mantiene esta estructura porque es la única forma funcionalmente
-   correcta de detectar "falta de BEGIN" como error explícito; el
-   resultado práctico es que, por defecto, byacc prioriza seguir
-   interpretando como declaración, así que este mensaje específico sólo se
-   dispara con certeza cuando el cuerpo faltante de BEGIN no arranca con
-   ID (por ejemplo, arranca directamente con una sentencia POUT, IF,
-   WHILE, RET, etc., que no son ambiguos).
-   Los 4 conflictos shift/reduce que esto generaba en los estados 3 y 4
-   (2 en cada uno, sobre 'error' e ID) ya NO aparecen en el reporte de
-   byacc: se resuelven por precedencia declarada (PREC_VACIO < ID, error),
-   a favor del shift, igual que antes. */
 bloque_principal: BEGIN sentencias_ejecutables END
         | sentencias_ejecutables END
             {
@@ -162,16 +82,7 @@ bloque_principal: BEGIN sentencias_ejecutables END
             }
         ;
 
-/* NOTA (Causa #5, confirmada con y.output real, estado 226: 1
-   shift/reduce, de bajo riesgo): cuando el lookahead es literalmente ';',
-   byacc debe elegir entre shiftearlo (alternativa "| ';'") o reducir la
-   alternativa vacía primero (disparando el error de ';' faltante). Por
-   defecto resuelve con shift, que es exactamente el comportamiento
-   deseado: si el ';' está, se consume normalmente; el error sólo se
-   dispara cuando el lookahead realmente NO es ';'.
-   Este conflicto ya NO aparece en el reporte de byacc: se resuelve por
-   precedencia declarada (PREC_VACIO < ';'), a favor del shift, la misma
-   resolución benigna/correcta que ya tenía por defecto. */
+
 opt_punto_coma: /* vacio */ %prec PREC_VACIO
             {
                 yyerror("Error: Falta de ';' al final de las sentencias");
@@ -191,15 +102,6 @@ sentencia_declarativa: declaracion_variables
                      | declaracion_typedef
                      | error ';'
                         {
-                            /* Esta recuperación genérica también es la que
-                               termina reportando (con mensaje genérico de
-                               yyerror, ya emitido por el motor de errores
-                               de yacc/byacc al entrar en modo error) los
-                               casos de "falta de operando" y "falta de
-                               operador" dentro de una expresión, ya que la
-                               gramática de "expresion" ya no intenta
-                               distinguirlos puntualmente (ver Causa #1 en
-                               la sección de expresiones). */
                             yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia declarativa", AnalizadorLexico.lineaActual);
                         }
@@ -246,16 +148,7 @@ parametros_formales: parametro_formal
                    | parametros_formales ',' parametro_formal
                    ;
 
-/* FIX (Causa #2, confirmado con y.output real, estado 120):
-   la alternativa "parametro_formal: ID" generaba un reduce/reduce real
-   contra "tipo: ID" (ambas reducen el mismo ID solo, sin más contexto) y
-   byacc siempre resolvía a favor de "tipo: ID" por estar declarada antes.
-   Consecuencia verificada: "parametro_formal: ID" nunca se ejecutaba
-   ("Rules never reduced"). Se elimina esa alternativa y se fusiona su
-   mensaje dentro de "parametro_formal: tipo": como un ID suelto en esta
-   posición SIEMPRE se reduce primero a "tipo" (ambigüedad irresoluble en
-   LALR(1) sin información léxica extra, ver nota sobre "lexer hack" más
-   arriba), no tiene sentido mantener una rama que jamás se alcanza. */
+
 parametro_formal: tipo ID
         | tipo
             {
@@ -329,11 +222,6 @@ lista_valores_enumeracion: valor_enumeracion
                          | lista_valores_enumeracion ',' valor_enumeracion
                          ;
 
-/* FIX: faltaba la acción semántica para la constante negativa; la regla
-   "constante" (más abajo) sí la tenía. Se agrega para mantener la
-   consistencia exigida por la consideración (c) del enunciado: toda
-   constante negativa debe re-chequearse en rango y registrarse en la
-   Tabla de Símbolos con su signo real. */
 valor_enumeracion: CTE_ULONGINT
                  | CTE_DOUBLEF
                  | '-' CTE_DOUBLEF
@@ -355,12 +243,7 @@ sentencias_ejecutables: /* vacio */ %prec PREC_VACIO
                                 yyval.ival = val_peek(1).ival + 1;
                             }
                       ;
-/* FIX: se le agregó un valor sintetizado (cantidad de sentencias) a
-   "sentencias_ejecutables". Esto NO afecta a ningún otro uso de esta regla
-   (bloque_principal, bloque_ejecutable, funciones y métodos la usan de
-   forma puramente estructural, sin leer su valor), y permite detectar de
-   forma puramente semántica —sin introducir ningún conflicto nuevo— el
-   error "Falta de cuerpo en iteraciones" en bloque_while (ver más abajo). */
+
 
 sentencia_ejecutable: sentencia_asignacion
                     | sentencia_asignacion_atributo
@@ -372,19 +255,10 @@ sentencia_ejecutable: sentencia_asignacion
                     | sentencia_invocacion
                     | error ';'
                         {
-                            /* Ídem nota en sentencia_declarativa: aquí cae,
-                               entre otros casos, "falta de operando/
-                               operador" dentro de asignaciones, pout, ret,
-                               etc. con mensaje genérico. */
                             yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia ejecutable", AnalizadorLexico.lineaActual);
                         }
                     ;
-/* FIX (limpieza): se eliminó la alternativa "| ';'" (sentencia vacía).
-   No la exige la consigna, generaba "partes innecesarias", y además era
-   la causa de que un cuerpo de iteración vacío (ej. "while(a<b) repeat ;")
-   se aceptara en silencio sin poder detectarse como error (ver Tema 11 /
-   "Falta de cuerpo en iteraciones" más abajo). */
 
 /* Asignación simple: ID := expresion ; */
 
@@ -455,33 +329,16 @@ sentencia_while : WHILE '(' condicion ')' REPEAT bloque_while
                 {
                     yyerror("Error (Tema 11): Falta palabra clave 'REPEAT' en la sentencia WHILE.");
                 }
-            /* Error: falta el paréntesis de CIERRE ')' de la condición.
-               FIX: el mensaje original decía "falta paréntesis de apertura",
-               lo cual era incorrecto: en esta alternativa el '(' SÍ está
-               presente; lo que falta es el ')'. También faltaba el ';' al
-               final del bloque de código Java (error de compilación). */
+
             | WHILE '(' condicion bloque_while
                 {
                     yyerror("Error sintáctico: Falta paréntesis de cierre ')' en la condición de la sentencia WHILE.");
                 }
-            /* Error: falta el paréntesis de APERTURA '(' de la condición.
-               FIX: el mensaje original decía "falta paréntesis de cierre",
-               invertido respecto de lo que realmente falta en esta
-               alternativa (aquí falta el '(', no el ')'). También le
-               faltaba el ';' final del bloque de acción. */
             | WHILE condicion ')' bloque_while
                 {
                     yyerror("Error sintáctico: Falta paréntesis de apertura '(' en la condición de la sentencia WHILE.");
                 }
             ;
-/* PRECAUCIÓN para verificación con la herramienta YACC/BYACC real:
-   en las dos últimas alternativas de error (falta un paréntesis), la
-   "condicion" (expresion comparador expresion) y "bloque_while" comparten
-   parcialmente los mismos tokens de inicio (ambos pueden empezar con ID).
-   Esto puede generar avisos de conflicto shift/reduce según el generador
-   utilizado. Se recomienda compilar con byacc/bison y revisar el reporte
-   de conflictos (no se contó con la herramienta disponible para verificarlo
-   en este entorno de revisión). */
 
 bloque_while: BEGIN sentencias_ejecutables END ';'
                 {
@@ -495,12 +352,6 @@ bloque_while: BEGIN sentencias_ejecutables END ';'
                 {
                     imprimirEstructura("Cuerpo de iteración WHILE-REPEAT (sentencia única)", AnalizadorLexico.lineaActual);
                 }
-            /* FIX: nueva alternativa que detecta explícitamente el caso de
-               cuerpo totalmente ausente, escrito como un ';' suelto
-               (ej. "while (a<b) repeat ;"). Antes esto lo "tapaba" en
-               silencio la alternativa "sentencia_ejecutable: ';'" que se
-               quitó más arriba; ahora se reporta como el error requerido
-               "Falta de cuerpo en iteraciones". */
             | ';'
                 {
                     yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
@@ -566,29 +417,7 @@ comparador: '<'
 
 /* 4. Expresiones y Operandos */
 
-/* FIX (Causa #1, confirmado con y.output real):
-   la regla original "expresion: expresion expresion" (falta de operador)
-   y las 4 reglas que se habían agregado para "falta de operando"
-   ("expresion 'op' error") fueron la causa de ~51 de los 58 conflictos
-   reportados (estados 95, 108, 153, 155, 157, 159, 160: 34 shift/reduce
-   y 17 reduce/reduce). El motivo estructural: "expresion expresion" no
-   tiene ningún terminal a su derecha, por lo que en CADA punto donde una
-   expresión termina y el siguiente token podría iniciar otra (ID,
-   constante, TODF, otro operador...), el parser LALR(1) no puede decidir
-   con 1 token de lookahead si cerrar la expresión actual o seguir
-   extendiéndola. Agregar 'error' después de cada operador multiplicó ese
-   mismo problema.
-   Por decisión conjunta (dado que el enunciado exige CERO conflictos), se
-   eliminan ambas familias de reglas. Los errores requeridos "Falta de
-   operando en expresión" y "Falta de operador en expresión" siguen
-   detectándose, pero de forma genérica: al no poder derivar 'expresion'
-   correctamente, la sentencia completa (asignación, pout, ret, condición,
-   etc.) falla y es capturada por la recuperación general
-   "sentencia_declarativa: error ';'" / "sentencia_ejecutable: error ';'"
-   ya presentes en la gramática, que reportan el error sintáctico igual,
-   sólo que sin distinguir puntualmente "operando" de "operador". Esto
-   deja la gramática de expresiones limpia (sin ambigüedad estructural) a
-   costa de un mensaje algo menos específico para esos dos casos. */
+
 expresion: expresion '+' expresion
         | expresion '-' expresion
         | expresion '*' expresion
@@ -677,13 +506,7 @@ conversion_todf: TODF '(' expresion ')'
 
 /* Asignación en expresiones aritméticas con '=' (Tema 17) */
 
-/* FIX CRÍTICO: en el archivo original faltaba el '|' entre las dos
-   alternativas, por lo que la regla completa exigía "ID '=' '(' expresion
-   ')' ID ':=' '(' expresion ')'" en secuencia (¡ambos patrones uno detrás
-   del otro!), en vez de dos alternativas independientes. Además usaba el
-   literal inválido ':=' (dos caracteres entre comillas simples no es un
-   token literal válido en yacc) en lugar del token ASIG ya declarado, y al
-   bloque de acción de la segunda alternativa le faltaba el ';' final. */
+
 asignacion_en_expresion: ID '=' '(' expresion ')'
             {
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);

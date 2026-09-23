@@ -1,57 +1,15 @@
-/**
- * AccionSemantica
- * ----------------
- * Implementa las 9 acciones semánticas del Analizador Léxico.
- *
- * NOTA SOBRE EL PROBLEMA DE "CARÁCTER NO CONSUMIDO":
- * Cada vez que getToken() lee un carácter del archivo fuente, ese carácter puede:
- *   a) formar parte del token que se está construyendo (se "consume"), o
- *   b) ser en realidad el primer carácter del PRÓXIMO token (un delimitador),
- *      en cuyo caso NO debe consumirse: hay que devolverlo al flujo de entrada
- *      para que la próxima llamada a getToken() lo vuelva a leer.
- *
- * Para resolver esto sin usar variables estáticas globales (que además el
- * código original usaba sin declarar: `accion`, `buffer`, `lineaActual` no
- * existían como atributos), ejecutar() ahora es una función pura: recibe todo
- * lo que necesita como parámetro y devuelve un objeto Resultado que le dice a
- * AnalizadorLexico.getToken() dos cosas:
- *   - el Token generado (si en este paso corresponde entregar uno; si no, null)
- *   - si el carácter leído en este paso fue consumido o debe recircularse
- *
- * AnalizadorLexico.getToken() es quien realmente "devuelve" el carácter al
- * flujo de entrada, llamando a un método de pushback (devolverCaracter) sobre
- * el propio lector de archivo. Ver AnalizadorLexico.java.
- *
- * // Generado con asistencia de IA (Claude, Anthropic) a partir del código
- * // parcial de AccionSemantica.java provisto por el usuario y la consigna
- * // del TP01. Prompt: "generar la función ejecutar completa, resolviendo el
- * // problema de caracteres consumidos vs. recirculados". Repasar y explicar
- * // en la defensa según lo pide el enunciado.
- */
 public class AccionSemantica {
-    public static final int AS_Iniciar = 1;
-    public static final int AS_Acumular = 2;
-    public static final int AS_Entregar = 3;
-    public static final int AS_Entregar_Recircular = 4;
-    public static final int AS_Procesar_ID = 5;
-    public static final int AS_Procesar_Constante = 6;
-    public static final int AS_Error = 7;
-    public static final int AS_Procesar_Comentario = 8;
-    public static final int AS_Procesar_Cadena = 9;
-    public static final int AS_Descartar = 10; 
+    public static final int AS_Iniciar = 1;   //Limpia el buffer temporal y agrega el primer carácter.
+    public static final int AS_Acumular = 2;  // agrega el carácter leído al buffer temporal.
+    public static final int AS_Entregar = 3;  // reconoce el token consumiendo el carácter actual (ej. operadores de 2 caracteres como := o ==).
+    public static final int AS_Entregar_Recircular = 4;   // reconoce el token y devuelve el carácter delimitador no consumido al flujo de entrada (ej. identificadores, números).
+    public static final int AS_Procesar_ID = 5;     // al finalizar un identificador, valida longitud (aplica Warning si > 22), busca en TPR, valida minúsculas y gestiona el alta en la Tabla de Símbolos. Devuelve el caracter no consumido al flujo de entrada.
+    public static final int AS_Procesar_Constante = 6;  // al finalizar un número, valida que el valor no exceda los rangos del Tema 6 o Tema 8. Si se excede, reporta el Error Léxico. Devuelve el caracter no consumido al flujo de entrada.
+    public static final int AS_Error = 7;    // registra el error léxico con número de línea y descarta el buffer.
+    public static final int AS_Procesar_Comentario = 8;  // al finalizar un comentario, descarta el buffer y continúa con el análisis léxico.
+    public static final int AS_Procesar_Cadena = 9;  //al finalizar una cadena, gestiona el alta en la Tabla de Símbolos y devuelve el token
+    public static final int AS_Descartar = 10;    //descarta los caracteres de espacio y salto de línea en el estado inicial (0) sin generar tokens ni errores.
 
-    /*
-    1 AS_Iniciar: Limpia el buffer temporal y agrega el primer carácter.
-    2 AS_Acumular: Agrega el carácter leído al buffer temporal.
-    3 AS_Entregar: Reconoce el token consumiendo el carácter actual (ej. operadores de 2 caracteres como := o ==).
-    4 AS_Entregar_Recircular: Reconoce el token y devuelve el carácter delimitador no consumido al flujo de entrada (ej. identificadores, números).
-    5 AS_Procesar_ID: Al finalizar un identificador, valida longitud (aplica Warning si > 22), busca en TPR, valida minúsculas y gestiona el alta en la Tabla de Símbolos. Devuelve el caracter no consumido al flujo de entrada.
-    6 AS_Procesar_Constante: Al finalizar un número, valida que el valor no exceda los rangos del Tema 6 o Tema 8. Si se excede, reporta el Error Léxico. Devuelve el caracter no consumido al flujo de entrada.
-    7 AS_Error: Registra el error léxico con número de línea y descarta el buffer.
-    8 AS_Procesar_Comentario: Al finalizar un comentario, descarta el buffer y continúa con el análisis léxico.
-    9 AS_Procesar_Cadena: Al finalizar una cadena, gestiona el alta en la Tabla de Símbolos y devuelve el token
-    10 AS_Descartar: Descarta los caracteres de espacio y salto de línea en el estado inicial (0) sin generar tokens ni errores. 
-    */
 
     // Rangos válidos - Tema 6: ULONGINT (entero largo sin signo, 32 bits)
     private static final long TEMA6_MIN = 0L;
@@ -63,18 +21,12 @@ public class AccionSemantica {
 
     private static final int LONGITUD_MAXIMA_ID = 22;
 
-    /**
-     * Resultado de ejecutar una acción semántica sobre un carácter.
-     */
+
     public static class Resultado {
-        /** Token generado en este paso, o null si todavía no corresponde entregar ninguno. */
         public final Token token;
-        /**
-         * true  -> el carácter leído en este paso forma parte del token / fue consumido.
-         * false -> el carácter leído NO pertenece al token actual; getToken() debe
-         *          devolverlo al flujo de entrada (recircular) para que se vuelva a leer
-         *          en la próxima invocación.
-         */
+         // true  -> el carácter leído en este paso forma parte del token / fue consumido.
+         // false -> el carácter leído NO pertenece al token actual; getToken() debe devolverlo al flujo de entrada (recircular) para que se vuelva a leer n la próxima invocación.
+        
         public final boolean consumido;
 
         public Resultado(Token token, boolean consumido) {
