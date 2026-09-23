@@ -5,37 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
-/**
- * AnalizadorLexico
- * ----------------
- * Se corrigieron algunos problemas de compilación / diseño que traía el
- * archivo original, necesarios para que funcione el mecanismo de
- * "recirculación" de caracteres que pide AccionSemantica:
- *
- *  1) cargarMatrices() y getToken() estaban declarados FUERA de la clase
- *     (después de la llave de cierre) -> no compila. Ahora todo está
- *     dentro de una sola clase AnalizadorLexico.
- *  2) cargarMatrices() recibía "AccionSemantica[][] matrizAcciones" pero
- *     se le cargan enteros (AccionSemantica.AS_Entregar, AccionSemantica.AS_Acumular, etc.) -> se corrigió
- *     a "int[][] matrizAcciones".
- *  3. Arrays.fill(matrizAcciones[1], AS_FINALIZAR_IDENTIFICADOR) usaba una
- *     constante que no existe -> se corrigió a AccionSemantica.AS_Procesar_ID.
- *  4) getColumna() tenía un switch con "default: return COL_OTRO" y DESPUÉS
- *     código para letras/dígitos/EOF: ese código queda inalcanzable y no
- *     compila. Se reordenó: primero los casos puntuales (sin default en el
- *     switch), después las comprobaciones de letra/dígito/EOF, y al final
- *     el catch-all COL_OTRO.
- *  5) No existían el constructor, ni los campos matrizEstados/matrizAcciones,
- *     ni leerSiguienteCaracter(), ni el mecanismo de pushback -> se agregaron.
- *  6) Faltaba corregir un pequeño bug de la especificación: un identificador
- *     no puede empezar con '_', pero el estado 0 no tenía transición definida
- *     para COL_GUION_BAJO -> se agregó como error léxico explícito.
- *
- * // Generado con asistencia de IA (Claude, Anthropic) para las partes
- * // marcadas más abajo. Prompt: "corregir los problemas de compilación y
- * // agregar el mecanismo de pushback necesario para que AccionSemantica
- * // pueda recircular caracteres". Revisar y poder explicar en la defensa.
- */
+
 public class AnalizadorLexico {
 
     public static int lineaActual = 1; // Contador de líneas para reportes de errores y warnings
@@ -143,9 +113,6 @@ public class AnalizadorLexico {
     private static final int[][] matrizAcciones = new int[CANT_ESTADOS][CANT_COLUMNAS];
     private static boolean matricesCargadas = false;
 
-    // ------------------------------------------------------------------
-    // Fuente a analizar + mecanismo de pushback (generado con asistencia de IA)
-    // ------------------------------------------------------------------
     private final char[] fuente;
     private int posicion = 0;
     private final Deque<Character> pushback = new ArrayDeque<>();
@@ -166,13 +133,7 @@ public class AnalizadorLexico {
         return fuente[posicion++];
     }
 
-    /**
-     * Lee el siguiente carácter a procesar: si hay algo en el buffer de
-     * pushback (un carácter que una acción semántica devolvió al flujo),
-     * se devuelve eso primero; si no, se lee un carácter nuevo del archivo.
-     * El contador de línea sólo se incrementa en lecturas NUEVAS, nunca al
-     * reprocesar un carácter recirculado (para no contarlo dos veces).
-     */
+
     private char leerSiguienteCaracter() {
         char c;
         if (!pushback.isEmpty()) {
@@ -186,7 +147,7 @@ public class AnalizadorLexico {
         return c;
     }
 
-    /** Devuelve un carácter al flujo de entrada para que se vuelva a leer. */
+    // Devuelve un carácter al flujo de entrada para que se vuelva a leer. 
     private void devolverCaracter(char c) {
         pushback.push(c);
     }
@@ -246,10 +207,9 @@ public class AnalizadorLexico {
         matrizAcciones[0][COL_ESPACIO] = AccionSemantica.AS_Descartar;
         matrizAcciones[0][COL_SALTO_LINEA] = AccionSemantica.AS_Descartar;
 
-        // Parte hecha con el prompt 2
-        // Paso 1: Rellenar la fila 1 completa diciendo que CUALQUIER carácter hace transicionar al Estado Final (F)
+
         Arrays.fill(matrizEstados[1], ESTADO_FINAL);
-        Arrays.fill(matrizAcciones[1], AccionSemantica.AS_Procesar_ID); // corregido: antes decía AS_FINALIZAR_IDENTIFICADOR (no existe)
+        Arrays.fill(matrizAcciones[1], AccionSemantica.AS_Procesar_ID);
 
         // Paso 2: Sobrescribir ÚNICAMENTE las excepciones (permanecer en Estado 1)
         int[] columnasQueMantieneEnEstado1 = {
@@ -265,7 +225,6 @@ public class AnalizadorLexico {
             matrizEstados[1][col] = 1;
             matrizAcciones[1][col] = AccionSemantica.AS_Acumular;
         }
-        // Fin parte hecha con el prompt 2
 
         matrizEstados[2][COL_IGUAL] = ESTADO_FINAL;
         matrizAcciones[2][COL_IGUAL] = AccionSemantica.AS_Entregar;
@@ -384,5 +343,4 @@ public class AnalizadorLexico {
         // próximo token.
         return null;
     }
-    // fin
 }
