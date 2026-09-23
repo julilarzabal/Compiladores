@@ -1,0 +1,13 @@
+prog_error_clases
+class ca
+begin
+private ULONGINT a;
+end;
+
+ca obj;
+
+BEGIN
+obj..a := 1$ul;    {{error ..}}
+obj.ca.a := 2$ul;
+obj.a := 3$ul;
+END;

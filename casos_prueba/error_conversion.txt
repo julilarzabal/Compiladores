@@ -1,0 +1,12 @@
+prog_conversion_error
+
+{{con este test ogramos probar que nuestro parser no se detiene ante este error,
+ si no como se indica en la terminal. hya una recuperacion de error en secuencia de ejecución en la línea 9}}
+ULONGINT entero;
+DOUBLEF flotante;
+
+BEGIN
+    entero := 42$ul;
+    flotante := todf;   {{genera problema porque después del todf en nuestra gramática debería ser tofd (expresion),
+                        como recibe ; se reporta e imprime el error sintactico (token inesperado: ';')}}
+END;

@@ -1,0 +1,12 @@
+programa_conversion
+
+{{conversion explicita todf --> tema 33}}
+ULONGINT a;
+DOUBLEF x;
+
+BEGIN
+    a := 100$ul;
+    x := todf(a);
+    x := todf(a + 10$ul);
+    pout(todf(a));
+END;

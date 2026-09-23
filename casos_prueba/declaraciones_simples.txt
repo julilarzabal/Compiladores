@@ -1,0 +1,20 @@
+pruebadeclaraciones
+{{ 
+   Este es un comentario multilinea
+   correspondiente al Tema 16.
+   Probando variables y typedef.
+}}
+
+ulongint variablea, variableb;
+doublef numreal;
+
+{{ Tema 23: Declaracion de Enumeracion }}
+typedef mispares = [ 2$ul, 4$ul, 6$ul ];
+
+begin
+    variablea := 2$ul;
+    if (variablea == 2$ul)
+        {{ Tema 9: Cadenas de 1 linea }}
+        pout({La variable es correcta});
+    end_if;
+end;

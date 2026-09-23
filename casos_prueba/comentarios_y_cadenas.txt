@@ -1,0 +1,16 @@
+programa_comentarios
+ULONGINT a;
+
+{{ comentario
+   multilinea
+   entre declaraciones
+}}
+
+BEGIN
+    a := 10$ul;
+    {{
+       comentario dentro del bloque
+       que ocupa varias lineas
+    }}
+    pout({cadena de una linea});
+END;
