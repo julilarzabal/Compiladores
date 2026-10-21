@@ -117,25 +117,25 @@ public class AccionSemantica {
         String idStr = buffer.toString();
         buffer.setLength(0);
 
-        // 1. Longitud máxima: truncar a 22 y emitir Warning si corresponde
-        if (idStr.length() > LONGITUD_MAXIMA_ID) {
-            System.out.println("Advertencia línea " + lineaActual + ": identificador '" + idStr
-                    + "' excede " + LONGITUD_MAXIMA_ID + " caracteres, se truncará a '"
-                    + idStr.substring(0, LONGITUD_MAXIMA_ID) + "'.");
-            idStr = idStr.substring(0, LONGITUD_MAXIMA_ID);
-        }
-
-        // 2. ¿Es palabra reservada? (TablaSimbolos hace la búsqueda case-insensitive)
+        // 1. ¿Es palabra reservada? (TablaSimbolos hace la búsqueda case-insensitive)
         if (TablaSimbolos.esPalabraReservada(idStr)) {
             Token token = new Token("PALABRA_RESERVADA", idStr, lineaActual);
             return new Resultado(token, false);
         }
 
-        // 3. Si no es una palabra reservada, validar que esté en minúsculas (según consigna)
+        // 2. Si no es una palabra reservada, validar que esté en minúsculas (según consigna)
         if (!idStr.equals(idStr.toLowerCase())) {
             System.err.println("Línea " + lineaActual + ": Error léxico - el identificador '" + idStr + "' contiene mayúsculas; no está permitido.");
             // El carácter delimitador que disparó esta acción no se consume.
             return new Resultado(null, false);
+        }
+
+        // 3. Longitud máxima: truncar a 22 y emitir Warning si corresponde
+        if (idStr.length() > LONGITUD_MAXIMA_ID) {
+            System.out.println("Advertencia línea " + lineaActual + ": identificador '" + idStr
+                    + "' excede " + LONGITUD_MAXIMA_ID + " caracteres, se truncará a '"
+                    + idStr.substring(0, LONGITUD_MAXIMA_ID) + "'.");
+            idStr = idStr.substring(0, LONGITUD_MAXIMA_ID);
         }
 
         // 4. Validar que el carácter delimitador sea válido (no alfanumérico ni '_'), no se guarda la parte "correcta" como id.
