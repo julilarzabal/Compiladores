@@ -248,6 +248,8 @@ public class AnalizadorLexico {
         matrizEstados[6][COL_IGUAL] = ESTADO_FINAL;
         matrizAcciones[6][COL_IGUAL] = AccionSemantica.AS_Entregar;
 
+        Arrays.fill(matrizEstados[7], ESTADO_ERROR); // da error con cualquier caracter que no sea '.', '$' o un digito
+        Arrays.fill(matrizAcciones[7], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea '.', '$' o un digito
         matrizEstados[7][COL_PUNTO] = 8;
         matrizEstados[7][COL_DIGITO] = 7;
         matrizEstados[7][COL_PESO] = 18;
@@ -255,6 +257,10 @@ public class AnalizadorLexico {
         matrizAcciones[7][COL_DIGITO] = AccionSemantica.AS_Acumular;
         matrizAcciones[7][COL_PESO] = AccionSemantica.AS_Acumular;
 
+        Arrays.fill(matrizEstados[18], ESTADO_ERROR); // da error con cualquier caracter que no sea 'u'
+        Arrays.fill(matrizAcciones[18], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea 'u'
+        Arrays.fill(matrizEstados[19], ESTADO_ERROR); // da error con cualquier caracter que no sea 'l'
+        Arrays.fill(matrizAcciones[19], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea 'l'
         matrizEstados[18][COL_LETRA_U] = 19;
         matrizEstados[19][COL_LETRA_L] = 20;
         matrizAcciones[18][COL_LETRA_U] = AccionSemantica.AS_Acumular;
@@ -266,8 +272,8 @@ public class AnalizadorLexico {
         matrizAcciones[20][COL_LETRA] = AccionSemantica.AS_Error;
         matrizAcciones[20][COL_DIGITO] = AccionSemantica.AS_Error;
 
-        Arrays.fill(matrizEstados[8], ESTADO_FINAL);
-        Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Entregar_Recircular);
+        Arrays.fill(matrizEstados[8], ESTADO_ERROR); // da error con cualquier caracter que no sea un digito
+        Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea un digito
         matrizEstados[8][COL_DIGITO] = 9;
         matrizAcciones[8][COL_DIGITO] = AccionSemantica.AS_Acumular;
         Arrays.fill(matrizEstados[9], ESTADO_FINAL);
@@ -276,6 +282,8 @@ public class AnalizadorLexico {
         matrizEstados[9][COL_DIGITO] = 9;
         matrizAcciones[9][COL_LETRA_D] = AccionSemantica.AS_Acumular;
         matrizAcciones[9][COL_DIGITO] = AccionSemantica.AS_Acumular;
+        Arrays.fill(matrizEstados[10], ESTADO_ERROR); // da error con cualquier caracter que no sea un digito, un '+' o un '-'
+        Arrays.fill(matrizAcciones[10], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea un digito, un '+' o un '-'
         matrizEstados[10][COL_DIGITO] = 11;
         matrizEstados[10][COL_MAS] = 12;
         matrizEstados[10][COL_MENOS] = 12;
@@ -284,6 +292,8 @@ public class AnalizadorLexico {
         matrizAcciones[10][COL_MENOS] = AccionSemantica.AS_Acumular;
         Arrays.fill(matrizEstados[11], ESTADO_FINAL);
         Arrays.fill(matrizAcciones[11], AccionSemantica.AS_Procesar_Constante);
+        Arrays.fill(matrizEstados[12], ESTADO_ERROR); // da error con cualquier caracter que no sea un digito
+        Arrays.fill(matrizAcciones[12], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea un digito
         matrizEstados[11][COL_DIGITO] = 11;
         matrizEstados[12][COL_DIGITO] = 11;
         matrizAcciones[11][COL_DIGITO] = AccionSemantica.AS_Acumular;
@@ -294,6 +304,11 @@ public class AnalizadorLexico {
         matrizEstados[13][COL_LLAVE_IZQ] = 15;
         matrizEstados[13][COL_LLAVE_DER] = ESTADO_FINAL;
         matrizAcciones[13][COL_LLAVE_DER] = AccionSemantica.AS_Procesar_Cadena;
+        matrizAcciones[13][COL_LLAVE_IZQ] = AccionSemantica.AS_Acumular;
+        matrizEstados[13][COL_EOF] = ESTADO_ERROR;
+        matrizAcciones[13][COL_EOF] = AccionSemantica.AS_Error;
+        matrizEstados[13][COL_SALTO_LINEA] = ESTADO_ERROR;
+        matrizAcciones[13][COL_SALTO_LINEA] = AccionSemantica.AS_Error;
         Arrays.fill(matrizEstados[14], 14);
         Arrays.fill(matrizAcciones[14], AccionSemantica.AS_Acumular);
         matrizEstados[14][COL_LLAVE_DER] = ESTADO_FINAL;
@@ -306,11 +321,17 @@ public class AnalizadorLexico {
         Arrays.fill(matrizEstados[15], 16);
         Arrays.fill(matrizAcciones[15], AccionSemantica.AS_Acumular);
         matrizEstados[15][COL_LLAVE_DER] = 17;
+        matrizEstados[15][COL_EOF] = ESTADO_ERROR;
+        matrizAcciones[15][COL_EOF] = AccionSemantica.AS_Error;
         Arrays.fill(matrizEstados[16], 16);
         Arrays.fill(matrizAcciones[16], AccionSemantica.AS_Acumular);
         matrizEstados[16][COL_LLAVE_DER] = 17;
+        matrizEstados[16][COL_EOF] = ESTADO_ERROR;
+        matrizAcciones[16][COL_EOF] = AccionSemantica.AS_Error;
         Arrays.fill(matrizEstados[17], 16);
         Arrays.fill(matrizAcciones[17], AccionSemantica.AS_Acumular);
+        matrizEstados[17][COL_EOF] = ESTADO_ERROR;
+        matrizAcciones[17][COL_EOF] = AccionSemantica.AS_Error;
         matrizEstados[17][COL_LLAVE_DER] = ESTADO_FINAL;
         matrizAcciones[17][COL_LLAVE_DER] = AccionSemantica.AS_Procesar_Comentario;
     }
