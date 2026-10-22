@@ -1,0 +1,9 @@
+programa_error_ret
+ULONGINT FUNCTION f(ULONGINT x)
+BEGIN
+    ret();
+END;
+
+BEGIN
+    ret(1$ul);
+END;

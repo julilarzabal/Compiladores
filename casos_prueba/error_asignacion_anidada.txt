@@ -1,0 +1,6 @@
+programa_error_asignacion_anidada
+ULONGINT x, b, c;
+
+BEGIN
+    x := b = (c = (1$ul));
+END;

@@ -1,0 +1,11 @@
+programa_error_header_metodo
+class ca
+begin
+    ULONGINT m(ULONGINT p;
+    ULONGINT a;
+end;
+ca obj;
+
+BEGIN
+    obj.a := 1$ul;
+END;

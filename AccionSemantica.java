@@ -9,6 +9,7 @@ public class AccionSemantica {
     public static final int AS_Procesar_Comentario = 8;  // al finalizar un comentario, descarta el buffer y continúa con el análisis léxico.
     public static final int AS_Procesar_Cadena = 9;  //al finalizar una cadena, gestiona el alta en la Tabla de Símbolos y devuelve el token
     public static final int AS_Descartar = 10;    //descarta los caracteres de espacio y salto de línea en el estado inicial (0) sin generar tokens ni errores.
+    public static final int AS_Punto = 11;   // resuelve el punto: token '.' si es prefijo; error si cierra una constante real mal formada.
 
 
     // Rangos válidos - Tema 6: ULONGINT (entero largo sin signo, 32 bits)
@@ -104,6 +105,9 @@ public class AccionSemantica {
 
             case AS_Procesar_Cadena:
                 return procesarCadena(buffer, lineaActual);
+
+            case AS_Punto:
+                return procesarPunto(buffer, lineaActual);
 
             default:
                 throw new IllegalArgumentException("Acción semántica desconocida: " + accion);
@@ -237,6 +241,22 @@ public class AccionSemantica {
         Token token = new Token("CADENA", contenido, lineaActual);
         // El '}' de cierre SÍ se consume (forma parte del delimitador de la cadena).
         return new Resultado(token, true);
+    }
+
+    // ------------------------------------------------------------------
+    // AS_Punto: decide si el punto es prefijo (token '.') o cierra una
+    // constante real mal formada (por ejemplo "1.").
+    // ------------------------------------------------------------------
+    private static Resultado procesarPunto(StringBuilder buffer, int lineaActual) {
+        String lexema = buffer.toString();
+        buffer.setLength(0);
+
+        if (lexema.equals(".")) {
+            return new Resultado(new Token("PUNTO", ".", lineaActual), false);
+        }
+
+        System.err.println("Línea " + lineaActual + ": Error léxico - constante real mal formada '" + lexema + "'");
+        return new Resultado(null, true);
     }
 
     private static boolean esDelimitadorValido(char c) {

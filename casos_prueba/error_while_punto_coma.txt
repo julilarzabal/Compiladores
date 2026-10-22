@@ -1,0 +1,8 @@
+programa_error_while_punto_coma
+ULONGINT i;
+
+BEGIN
+    i := 0$ul;
+    while (i < 10$ul) repeat
+        i := i + 1$ul;;
+END;

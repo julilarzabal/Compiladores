@@ -272,8 +272,8 @@ public class AnalizadorLexico {
         matrizAcciones[20][COL_LETRA] = AccionSemantica.AS_Error;
         matrizAcciones[20][COL_DIGITO] = AccionSemantica.AS_Error;
 
-        Arrays.fill(matrizEstados[8], ESTADO_ERROR); // da error con cualquier caracter que no sea un digito
-        Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Error); // da error con cualquier caracter que no sea un digito
+        Arrays.fill(matrizEstados[8], ESTADO_FINAL); // punto decimal o prefijo de atributo/método
+        Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Punto);
         matrizEstados[8][COL_DIGITO] = 9;
         matrizAcciones[8][COL_DIGITO] = AccionSemantica.AS_Acumular;
         Arrays.fill(matrizEstados[9], ESTADO_FINAL);
