@@ -10,6 +10,6 @@ BEGIN
     x := 5$ul;
     y := 10$ul;
 
-    { tema 19: invocacion con orden de evaluacion obligatorio }
+    {{ tema 19: invocacion con orden de evaluacion obligatorio }}
     x := multiplicar(x, y)[1$ul];
 END;

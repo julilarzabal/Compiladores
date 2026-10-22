@@ -63,10 +63,21 @@ import java.util.*;
 programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             {
                 imprimirEstructura("Programa: " + $1, AnalizadorLexico.lineaActual);
+                nivelFuncion = 0;
             }
         | sentencias_declarativas bloque_principal opt_punto_coma
             {
                 yyerror("Error: Falta nombre del programa");
+                yyerrok();
+            }
+        | error bloque_principal opt_punto_coma
+            {
+                yyerror("Error: estructura del programa inválida (nombre o declaraciones). Se recupera en BEGIN.");
+                yyerrok();
+            }
+        | ID error bloque_principal opt_punto_coma
+            {
+                yyerror("Error: declaraciones del programa inválidas. Se recupera en BEGIN.");
                 yyerrok();
             }
         ;
@@ -76,7 +87,7 @@ bloque_principal: BEGIN sentencias_ejecutables END
             {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, BEGIN.");
             }
-        | BEGIN sentencias_ejecutables
+        | BEGIN sentencias_ejecutables %prec PREC_VACIO
             {
                 yyerror("Error: Falta de delimitador en sentencias ejecutables, END.");
             }
@@ -100,8 +111,14 @@ sentencia_declarativa: declaracion_variables
                      | declaracion_funcion
                      | declaracion_clase
                      | declaracion_typedef
+                     | error
+                        {
+                            yyerror("Error: declaración inválida en el programa.");
+                            yyerrok();
+                        }
                      | error ';'
                         {
+                            yyerror("Error: declaración inválida; se recupera en ';'.");
                             yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia declarativa", AnalizadorLexico.lineaActual);
                         }
@@ -130,11 +147,11 @@ lista_identificadores: ID
 
 /* Declaración de funciones */
 
-declaracion_funcion: tipo FUNCTION ID '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END opt_punto_coma
+declaracion_funcion: tipo FUNCTION ID '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } opt_punto_coma
             {
                 imprimirEstructura("Declaración de función: " + $3, AnalizadorLexico.lineaActual);
             }
-        | tipo FUNCTION '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END opt_punto_coma
+        | tipo FUNCTION '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } opt_punto_coma
             {
                 yyerror("Error: Falta de nombre en funcion");
             }
@@ -172,6 +189,11 @@ elemento_clase: opt_private declaracion_atributo
               | opt_private declaracion_metodo
               | clausula_friend
               | clausula_extends
+              | error ';'
+                  {
+                      yyerror("Error: declaración inválida dentro de la clase; se recupera en ';'.");
+                      yyerrok();
+                  }
               ;
 
 opt_private: /* vacio */
@@ -184,7 +206,7 @@ declaracion_atributo: tipo lista_identificadores ';'
             }
         ;
 
-declaracion_metodo: tipo ID '(' parametros_formales ')' sentencias_declarativas_locales BEGIN sentencias_ejecutables END ';'
+declaracion_metodo: tipo ID '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } ';'
             {
                 imprimirEstructura("Declaración de método de clase: " + $2, AnalizadorLexico.lineaActual);
             }
@@ -253,8 +275,13 @@ sentencia_ejecutable: sentencia_asignacion
                     | sentencia_pout
                     | sentencia_ret
                     | sentencia_invocacion
+                    | ';'
+                        {
+                            yyerror("Error: sentencia vacía o ';' sobrante en el bloque de sentencias ejecutables.");
+                        }
                     | error ';'
                         {
+                            yyerror("Error: sentencia ejecutable inválida; se recupera en ';'.");
                             yyerrok();
                             imprimirEstructura("Recuperación de error en sentencia ejecutable", AnalizadorLexico.lineaActual);
                         }
@@ -352,10 +379,6 @@ bloque_while: BEGIN sentencias_ejecutables END ';'
                 {
                     imprimirEstructura("Cuerpo de iteración WHILE-REPEAT (sentencia única)", AnalizadorLexico.lineaActual);
                 }
-            | ';'
-                {
-                    yyerror("Error (Tema 11): Falta de cuerpo en la sentencia WHILE-REPEAT.");
-                }
             ;
 
 /* Sentencia POUT */
@@ -378,11 +401,15 @@ sentencia_pout : POUT '(' CADENA ')' ';'
 
 sentencia_ret: RET '(' expresion ')' ';'
             {
-                imprimirEstructura("Sentencia RET con retorno", AnalizadorLexico.lineaActual);
+                if (nivelFuncion == 0) {
+                    yyerror("Error: RET solo está permitido dentro de una función o método.");
+                } else {
+                    imprimirEstructura("Sentencia RET con retorno", AnalizadorLexico.lineaActual);
+                }
             }
              | RET '(' ')' ';'
             {
-                imprimirEstructura("Sentencia RET sin expresión", AnalizadorLexico.lineaActual);
+                yyerror("Error: RET requiere una expresión de retorno; 'ret()' no es válido.");
             }
         ;
 
@@ -399,6 +426,10 @@ sentencia_invocacion: invocacion_funcion ';'
 sentencia_llamada_metodo: ID '.' ID '(' lista_argumentos ')' ';'
             {
                 imprimirEstructura("Llamada a método como sentencia", AnalizadorLexico.lineaActual);
+            }
+        | ID '.' ID '.' ID '(' lista_argumentos ')' ';'
+            {
+                imprimirEstructura("Llamada a método con prefijo de clase como sentencia", AnalizadorLexico.lineaActual);
             }
         ;
 
@@ -433,10 +464,36 @@ expresion: expresion '+' expresion
                     yyval.sval = "-" + val_peek(0).sval;
                 }
             }
-        | termino
+        | termino_sin_asig
+        | asignacion_en_expresion
          ;
 
-termino: ID
+/* Expresión sin asignación: se usa dentro de los paréntesis de una
+   asignación-en-expresión. Impide el anidamiento de asignaciones. */
+
+expresion_sin_asig: expresion_sin_asig '+' expresion_sin_asig
+        | expresion_sin_asig '-' expresion_sin_asig
+        | expresion_sin_asig '*' expresion_sin_asig
+        | expresion_sin_asig '/' expresion_sin_asig
+        | '-' expresion_sin_asig %prec UMINUS
+            {
+                if (val_peek(0) != null && val_peek(0).ival == CTE_DOUBLEF) {
+                    procesarConstanteNegativaDouble(val_peek(0).sval);
+                }
+                yyval = new ParserVal();
+                if (val_peek(0) != null) {
+                    yyval.ival = val_peek(0).ival;
+                    yyval.sval = "-" + val_peek(0).sval;
+                }
+            }
+        | termino_sin_asig
+        | ID '=' '(' expresion_sin_asig ')'
+            {
+                yyerror("Error: no se permite el anidamiento de asignaciones dentro de una expresión.");
+            }
+         ;
+
+termino_sin_asig: ID
             {
                 yyval = new ParserVal();
                 yyval.ival = ID;
@@ -458,7 +515,6 @@ termino: ID
        | invocacion_funcion
        | llamada_metodo_expr
        | conversion_todf
-       | asignacion_en_expresion
        ;
 
 /* Invocación a funciones: estándar y con orden de evaluación obligatorio (Tema 19) */
@@ -494,6 +550,7 @@ constante: CTE_ULONGINT
          ;
 
 llamada_metodo_expr: ID '.' ID '(' lista_argumentos ')'
+                   | ID '.' ID '.' ID '(' lista_argumentos ')'
                    ;
 
 /* Conversión explícita todf (Tema 33) */
@@ -507,11 +564,11 @@ conversion_todf: TODF '(' expresion ')'
 /* Asignación en expresiones aritméticas con '=' (Tema 17) */
 
 
-asignacion_en_expresion: ID '=' '(' expresion ')'
+asignacion_en_expresion: ID '=' '(' expresion_sin_asig ')'
             {
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);
             }
-        | ID ASIG '(' expresion ')'
+        | ID ASIG '(' expresion_sin_asig ')'
             {
                 yyerror("Error: Uso del símbolo de asignación normal (':=') donde debe usarse '=' (Tema 17/18).");
             }
@@ -524,6 +581,7 @@ asignacion_en_expresion: ID '=' '(' expresion ')'
 private AnalizadorLexico lexico;
 private List<String> errores = new ArrayList<>();
 private List<String> estructurasDetectadas = new ArrayList<>();
+private int nivelFuncion = 0;
 
 public Parser(AnalizadorLexico lexico) {
     this.lexico = lexico;
@@ -549,6 +607,9 @@ void yyerror(String s) {
         if (nombre != null && !nombre.isEmpty()) {
             tokenCtx = " (token inesperado: " + nombre + ")";
         }
+    }
+    if (yychar > 0 && yylval != null && yylval.sval != null && !yylval.sval.isEmpty()) {
+        tokenCtx += " cerca de '" + yylval.sval + "'";
     }
     String err = "Línea " + linea + ": Error sintáctico: " + s + tokenCtx;
     errores.add(err);
