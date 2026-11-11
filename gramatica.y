@@ -155,6 +155,10 @@ declaracion_funcion: tipo FUNCTION ID '(' parametros_formales ')' { nivelFuncion
             {
                 yyerror("Error: Falta de nombre en funcion");
             }
+        | FUNCTION ID '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } opt_punto_coma
+            {
+                yyerror("Error: Falta el tipo de retorno en la declaración de la función " + $2);
+            }
         ;
 
 sentencias_declarativas_locales: /* vacio */
@@ -209,6 +213,10 @@ declaracion_atributo: tipo lista_identificadores ';'
 declaracion_metodo: tipo ID '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } ';'
             {
                 imprimirEstructura("Declaración de método de clase: " + $2, AnalizadorLexico.lineaActual);
+            }
+        | ID '(' parametros_formales ')' { nivelFuncion++; } sentencias_declarativas_locales BEGIN sentencias_ejecutables END { nivelFuncion--; } ';'
+            {
+                yyerror("Error: Falta el tipo de retorno en la declaración del método " + $1);
             }
         ;
 
@@ -599,21 +607,52 @@ int yylex() {
     return token;
 }
 
+private boolean ultimoErrorGenerico = false;
+private String ultimoContextoGenerico = "";
+
 void yyerror(String s) {
     int linea = (lexico != null) ? AnalizadorLexico.lineaActual : 1;
+
+    // Contexto del token en el que se detectó el error (solo se muestra el lexema si el token lo tiene)
     String tokenCtx = "";
     if (yychar > 0 && yychar <= YYMAXTOKEN) {
         String nombre = yyname[yychar];
         if (nombre != null && !nombre.isEmpty()) {
             tokenCtx = " (token inesperado: " + nombre + ")";
         }
+        boolean conLexema = yychar == ID || yychar == CTE_ULONGINT || yychar == CTE_DOUBLEF || yychar == CADENA;
+        if (conLexema && yylval != null && yylval.sval != null && !yylval.sval.isEmpty()) {
+            tokenCtx += " cerca de '" + yylval.sval + "'";
+        }
+    } else if (yychar == 0) {
+        tokenCtx = " (se llegó al fin del archivo)";
     }
-    if (yychar > 0 && yylval != null && yylval.sval != null && !yylval.sval.isEmpty()) {
-        tokenCtx += " cerca de '" + yylval.sval + "'";
+
+    boolean generico = s.equals("syntax error");
+    if (generico) {
+        s = "construcción inválida; no corresponde a ninguna sentencia del lenguaje en este punto";
+    } else if (s.startsWith("Error: ")) {
+        s = s.substring("Error: ".length());
     }
-    String err = "Línea " + linea + ": Error sintáctico: " + s + tokenCtx;
+
+    // Un error léxico en la misma línea ya fue informado: no se repite como error sintáctico en cascada
+    if (AccionSemantica.hayErrorLexicoEnLinea(linea)) {
+        return;
+    }
+
+    String err;
+    if (!generico && ultimoErrorGenerico && !errores.isEmpty()) {
+        // Un mensaje específico reemplaza al genérico que acaba de informarse para el mismo error
+        err = "Línea " + linea + ": Error sintáctico: " + s + ultimoContextoGenerico;
+        errores.set(errores.size() - 1, err);
+        ultimoErrorGenerico = false;
+        return;
+    }
+
+    err = "Línea " + linea + ": Error sintáctico: " + s + tokenCtx;
     errores.add(err);
-    System.err.println(err);
+    ultimoErrorGenerico = generico;
+    ultimoContextoGenerico = tokenCtx;
 }
 
 /* Resetea el flag de error del parser */
@@ -623,12 +662,14 @@ void yyerrok() {
 }
 
 void imprimirEstructura(String nombre, Object info) {
+    ultimoErrorGenerico = false;
     String registro = "Línea " + AnalizadorLexico.lineaActual + ": Estructura reconocida: " + nombre + " (" + info + ")";
     estructurasDetectadas.add(registro);
     System.out.println(registro);
 }
 
 void imprimirEstructura(String nombre, int linea) {
+    ultimoErrorGenerico = false;
     String registro = "Línea " + linea + ": Estructura reconocida: " + nombre;
     estructurasDetectadas.add(registro);
     System.out.println(registro);
@@ -657,7 +698,7 @@ void procesarConstanteNegativaDouble(String lexema) {
         }
 
         String lexemaNegativo = "-" + lexema;
-        Simbolo s = TablaSimbolos.alta(lexemaNegativo, CTE_DOUBLEF);
+        Simbolo s = TablaSimbolos.alta(lexemaNegativo, TablaSimbolos.TOKEN_CTE);
         s.setAtributo("tipo", "DOUBLEF");
         s.setAtributo("valor", valNeg);
         imprimirEstructura("Constante doublef negativa detectada: " + lexemaNegativo, AnalizadorLexico.lineaActual);

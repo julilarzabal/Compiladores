@@ -23,6 +23,47 @@ public class AccionSemantica {
     private static final int LONGITUD_MAXIMA_ID = 22;
 
 
+    // Resultado global del análisis léxico: errores y advertencias acumulados
+    private static final java.util.List<String> erroresLexicos = new java.util.ArrayList<>();
+    private static final java.util.List<String> advertenciasLexicas = new java.util.ArrayList<>();
+
+    public static java.util.List<String> getErroresLexicos() { return erroresLexicos; }
+    public static java.util.List<String> getAdvertenciasLexicas() { return advertenciasLexicas; }
+
+    public static void reiniciarReportes() {
+        erroresLexicos.clear();
+        advertenciasLexicas.clear();
+        lineasConErrorLexico.clear();
+    }
+
+    private static final java.util.Set<Integer> lineasConErrorLexico = new java.util.HashSet<>();
+
+    public static boolean hayErrorLexicoEnLinea(int linea) {
+        return lineasConErrorLexico.contains(linea);
+    }
+
+    private static void errorLexico(int linea, String mensaje) {
+        lineasConErrorLexico.add(linea);
+        String err = "Línea " + linea + ": Error léxico - " + mensaje;
+        erroresLexicos.add(err);
+        System.err.println(err);
+    }
+
+    private static void advertenciaLexica(int linea, String mensaje) {
+        String adv = "Advertencia línea " + linea + ": " + mensaje;
+        advertenciasLexicas.add(adv);
+        System.out.println(adv);
+    }
+
+    // Letra, dígito, '_' o '$' (ASCII): caracteres que pueden formar parte de un lexema mal formado
+    public static boolean esCaracterPalabra(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '$';
+    }
+
+    private static String recortar(String s) {
+        return s.length() > 30 ? s.substring(0, 30) + "..." : s;
+    }
+
     public static class Resultado {
         public final Token token;
          // true  -> el carácter leído en este paso forma parte del token / fue consumido.
@@ -85,15 +126,28 @@ public class AccionSemantica {
                 return procesarConstante(buffer, lineaActual);
 
             case AS_Error: {
-                // si el buffer tenia algo acumulado, lo mostramos; si no, mostramos el caracter que disparó el error
-                String secuenciaInvalida = buffer.length() > 0 ? buffer.toString() : String.valueOf(caracter);
-                System.err.println("Línea " + lineaActual + ": Error léxico - secuencia inválida '"
-                        + secuenciaInvalida + "'");
+                boolean eof = caracter == '\0' || caracter == (char) -1;
+                boolean salto = caracter == '\n' || caracter == '\r';
+                String secuencia = buffer.length() > 0 ? buffer.toString() : String.valueOf(caracter);
+                String motivo;
+                if (buffer.length() > 1 && buffer.charAt(0) == '{' && buffer.charAt(1) == '{' && eof) {
+                    motivo = "comentario multilínea sin cerrar (falta '}}'): '" + recortar(secuencia) + "'";
+                } else if (buffer.length() > 0 && buffer.charAt(0) == '{' && eof) {
+                    motivo = "cadena sin cerrar (falta '}'): '" + recortar(secuencia) + "'";
+                } else if (buffer.length() > 0 && buffer.charAt(0) == '{' && salto) {
+                    motivo = "las cadenas no pueden ocupar más de una línea: '" + recortar(secuencia) + "'";
+                } else {
+                    motivo = "secuencia inválida '" + recortar(secuencia) + "'";
+                }
+                errorLexico(lineaActual, motivo);
 
+                // Solo se consume el carácter que rompe el lexema si es parte de un lexema mal formado
+                // (letra/dígito/'$'/'_'); los delimitadores, saltos de línea y EOF se devuelven al flujo.
+                // Con el buffer vacío (carácter desconocido en el estado inicial) siempre se consume.
+                boolean consumido = buffer.length() == 0
+                        || (esCaracterPalabra(caracter) && (esCaracterPalabra(buffer.charAt(0)) || buffer.charAt(0) == '.'));
                 buffer.setLength(0);
-
-                // el consumido = true hace que se descarte el caracter y así evitamos el loop infinito de errores léxicos
-                return new Resultado(null, true);
+                return new Resultado(null, consumido);
             }
 
             case AS_Procesar_Comentario:
@@ -129,14 +183,14 @@ public class AccionSemantica {
 
         // 2. Si no es una palabra reservada, validar que esté en minúsculas (según consigna)
         if (!idStr.equals(idStr.toLowerCase())) {
-            System.err.println("Línea " + lineaActual + ": Error léxico - el identificador '" + idStr + "' contiene mayúsculas; no está permitido.");
+            errorLexico(lineaActual, "el identificador '" + idStr + "' contiene mayúsculas; no está permitido.");
             // El carácter delimitador que disparó esta acción no se consume.
             return new Resultado(null, false);
         }
 
         // 3. Longitud máxima: truncar a 22 y emitir Warning si corresponde
         if (idStr.length() > LONGITUD_MAXIMA_ID) {
-            System.out.println("Advertencia línea " + lineaActual + ": identificador '" + idStr
+            advertenciaLexica(lineaActual, "identificador '" + idStr
                     + "' excede " + LONGITUD_MAXIMA_ID + " caracteres, se truncará a '"
                     + idStr.substring(0, LONGITUD_MAXIMA_ID) + "'.");
             idStr = idStr.substring(0, LONGITUD_MAXIMA_ID);
@@ -144,8 +198,7 @@ public class AccionSemantica {
 
         // 4. Validar que el carácter delimitador sea válido (no alfanumérico ni '_'), no se guarda la parte "correcta" como id.
         if (!esDelimitadorValido(caracter)) {
-        System.err.println("Línea " + lineaActual + ": Error léxico - identificador inválido '" 
-                + idStr + caracter + "'");
+        errorLexico(lineaActual, "identificador inválido '" + idStr + caracter + "'");
         
         buffer.setLength(0); 
         return new Resultado(null, true); 
@@ -179,7 +232,7 @@ public class AccionSemantica {
         try {
             long valor = Long.parseLong(parteNumerica);
             if (valor < TEMA6_MIN || valor > TEMA6_MAX) {
-                System.err.println("Línea " + lineaActual + ": Error léxico - constante entera '" + cteStr
+                errorLexico(lineaActual, "constante entera '" + cteStr
                         + "' fuera del rango permitido [" + TEMA6_MIN + ", " + TEMA6_MAX + "] (Tema 6, ULONGINT).");
                 return new Resultado(null, false);
             }
@@ -189,7 +242,7 @@ public class AccionSemantica {
             Token token = new Token("CONSTANTE_ULONGINT", cteStr, lineaActual);
             return new Resultado(token, false);
         } catch (NumberFormatException e) {
-            System.err.println("Línea " + lineaActual + ": Error léxico - constante entera '" + cteStr
+            errorLexico(lineaActual, "constante entera '" + cteStr
                     + "' fuera del rango representable (Tema 6, ULONGINT).");
             return new Resultado(null, false);
         }
@@ -208,7 +261,7 @@ public class AccionSemantica {
                     || (absoluto >= TEMA8_MIN_ABS && absoluto <= TEMA8_MAX_ABS);
 
             if (!dentroDeRango) {
-                System.err.println("Línea " + lineaActual + ": Error léxico - constante real '" + cteStr
+                errorLexico(lineaActual, "constante real '" + cteStr
                         + "' fuera del rango permitido para DOUBLEF (Tema 8).");
                 return new Resultado(null, false);
             }
@@ -219,7 +272,7 @@ public class AccionSemantica {
             Token token = new Token("CONSTANTE_DOUBLEF", cteStr, lineaActual);
             return new Resultado(token, false);
         } catch (NumberFormatException e) {
-            System.err.println("Línea " + lineaActual + ": Error léxico - constante real '" + cteStr
+            errorLexico(lineaActual, "constante real '" + cteStr
                     + "' mal formada o fuera de rango representable (Tema 8).");
             return new Resultado(null, false);
         }
@@ -255,8 +308,8 @@ public class AccionSemantica {
             return new Resultado(new Token("PUNTO", ".", lineaActual), false);
         }
 
-        System.err.println("Línea " + lineaActual + ": Error léxico - constante real mal formada '" + lexema + "'");
-        return new Resultado(null, true);
+        errorLexico(lineaActual, "constante real mal formada '" + lexema + "'");
+        return new Resultado(null, false);
     }
 
     private static boolean esDelimitadorValido(char c) {

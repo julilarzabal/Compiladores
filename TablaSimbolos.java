@@ -40,20 +40,36 @@ public class TablaSimbolos {
         // Se guardan en minúsculas para facilitar búsquedas insensibles a mayúsculas/minúsculas
         Simbolo s = new Simbolo(pr.toLowerCase(), TOKEN_PALABRA_RESERVADA);
         s.setAtributo("tipo", "PALABRA_RESERVADA");
-        tabla.put(pr.toLowerCase(), s);
+        tabla.put(clave(pr, TOKEN_PALABRA_RESERVADA), s);
     }
 
-    // busca un simbolo en la tabla de simbolos
+    // La clave depende del tipo de entrada, así una cadena, una constante y un identificador
+    // con el mismo texto no se pisan. Ids y palabras reservadas son insensibles a mayúsculas;
+    // constantes y cadenas conservan su texto exacto.
+    private static String clave(String lexema, int idToken) {
+        switch (idToken) {
+            case TOKEN_CADENA: return "S:" + lexema;
+            case TOKEN_CTE: return "C:" + lexema;
+            default: return "I:" + lexema.toLowerCase();
+        }
+    }
+
+    // busca un simbolo en la tabla de simbolos (identificador o palabra reservada)
     public static Simbolo buscar(String lexema) {
+        return buscar(lexema, TOKEN_ID);
+    }
+
+    public static Simbolo buscar(String lexema, int idToken) {
         if (lexema == null) return null;
-        return tabla.get(lexema.toLowerCase());
+        return tabla.get(clave(lexema, idToken));
     }
 
     // si no existe el simbolo, lo agrega, si ya existe devuelve la referencia al simbolo existente
     public static Simbolo alta(String lexema, int idToken) {
-        String clave = lexema.toLowerCase();
-        if (tabla.containsKey(clave)) {
-            return tabla.get(clave);
+        String clave = clave(lexema, idToken);
+        Simbolo existente = tabla.get(clave);
+        if (existente != null) {
+            return existente;
         }
         Simbolo nuevo = new Simbolo(lexema, idToken);
         tabla.put(clave, nuevo);

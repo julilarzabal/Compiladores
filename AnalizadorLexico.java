@@ -123,6 +123,7 @@ public class AnalizadorLexico {
 
     public AnalizadorLexico(String rutaArchivo) throws IOException {
         lineaActual = 1;
+        AccionSemantica.reiniciarReportes();
         this.fuente = new String(Files.readAllBytes(Paths.get(rutaArchivo))).toCharArray();
         if (!matricesCargadas) {
             cargarMatrices(matrizEstados, matrizAcciones);
@@ -159,8 +160,11 @@ public class AnalizadorLexico {
     }
 
     public static void cargarMatrices(int[][] matrizEstados, int[][] matrizAcciones) {
-        Arrays.fill(matrizEstados[0], ESTADO_ERROR); // Estado inicial, cualquier carácter no contemplado es error
-        Arrays.fill(matrizAcciones[0], AccionSemantica.AS_Error); // Estado inicial, cualquier carácter no contemplado es error
+        // Toda celda no definida explícitamente es un error léxico (así nunca queda una acción sin asignar)
+        for (int e = 0; e < CANT_ESTADOS; e++) {
+            Arrays.fill(matrizEstados[e], ESTADO_ERROR);
+            Arrays.fill(matrizAcciones[e], AccionSemantica.AS_Error);
+        }
         
         matrizEstados[0][COL_ESPACIO] = 0; // Estado inicial, permanece en 0 con espacios
         matrizEstados[0][COL_SALTO_LINEA] = 0; // Estado inicial, permanece en 0 con saltos de línea
@@ -267,10 +271,13 @@ public class AnalizadorLexico {
         matrizAcciones[19][COL_LETRA_L] = AccionSemantica.AS_Acumular;
         Arrays.fill(matrizEstados[20], ESTADO_FINAL);
         Arrays.fill(matrizAcciones[20], AccionSemantica.AS_Procesar_Constante);
-        matrizEstados[20][COL_LETRA] = ESTADO_ERROR;
-        matrizEstados[20][COL_DIGITO] = ESTADO_ERROR;
-        matrizAcciones[20][COL_LETRA] = AccionSemantica.AS_Error;
-        matrizAcciones[20][COL_DIGITO] = AccionSemantica.AS_Error;
+        // Letra, dígito, '_' o '$' pegados al final de la constante (ej. 10$ull, 10$ul5) es un error
+        int[] columnasInvalidasTrasUl = { COL_LETRA, COL_LETRA_D, COL_LETRA_U, COL_LETRA_L,
+                                          COL_DIGITO, COL_GUION_BAJO, COL_PESO };
+        for (int col : columnasInvalidasTrasUl) {
+            matrizEstados[20][col] = ESTADO_ERROR;
+            matrizAcciones[20][col] = AccionSemantica.AS_Error;
+        }
 
         Arrays.fill(matrizEstados[8], ESTADO_FINAL); // punto decimal o prefijo de atributo/método
         Arrays.fill(matrizAcciones[8], AccionSemantica.AS_Punto);
@@ -337,6 +344,24 @@ public class AnalizadorLexico {
     }
 
 
+    // Tras "{texto<salto de línea>", se descarta la continuación de la cadena: el resto de la
+    // línea siguiente hasta el '}' de cierre (inclusive). Así no se reinterpreta como código.
+    private void descartarRestoDeCadenaCortada() {
+        char c = leerSiguienteCaracter();
+        if (c == '\r') c = leerSiguienteCaracter();
+        if (c != '\n') {
+            devolverCaracter(c);
+            return;
+        }
+        c = leerSiguienteCaracter();
+        while (c != '}' && c != '\n' && c != '\0' && c != (char) -1) {
+            c = leerSiguienteCaracter();
+        }
+        if (c != '}') {
+            devolverCaracter(c);
+        }
+    }
+
     public Token getToken(StringBuilder buffer) {
         int estadoActual = 0; // Se reinicia el estado para CADA token
         buffer.setLength(0);  // Se reinicia el buffer para CADA token
@@ -351,6 +376,10 @@ public class AnalizadorLexico {
             }
 
             int accion = matrizAcciones[estadoActual][columna];
+            // ¿Cadena de una línea cortada por un salto de línea? (se descarta lo que sigue del texto de la cadena)
+            boolean cadenaCortada = accion == AccionSemantica.AS_Error && buffer.length() > 0
+                    && buffer.charAt(0) == '{' && !(buffer.length() > 1 && buffer.charAt(1) == '{')
+                    && columna == COL_SALTO_LINEA;
             AccionSemantica.Resultado resultado = AccionSemantica.ejecutar(accion, c, lineaActual, buffer);
 
             // Si la acción semántica indica que el carácter NO fue consumido, se devuelve al flujo de entrada para volver a leerlo después.
@@ -359,6 +388,20 @@ public class AnalizadorLexico {
             }
 
             estadoActual = matrizEstados[estadoActual][columna];
+
+            // Tras un error léxico dentro de un lexema, se descarta el resto del lexema mal formado
+            // para que sus fragmentos no se reinterpreten como identificadores o constantes.
+            if (accion == AccionSemantica.AS_Error && resultado.consumido && AccionSemantica.esCaracterPalabra(c)) {
+                char resto = leerSiguienteCaracter();
+                while (AccionSemantica.esCaracterPalabra(resto)) {
+                    resto = leerSiguienteCaracter();
+                }
+                devolverCaracter(resto);
+            }
+
+            if (cadenaCortada) {
+                descartarRestoDeCadenaCortada();
+            }
 
             if (resultado.token != null) {
                 return resultado.token;
@@ -417,7 +460,7 @@ public class AnalizadorLexico {
         }
 
         if ("IDENTIFICADOR".equals(tipo)) {
-            Simbolo s = TablaSimbolos.buscar(lexema);
+            Simbolo s = TablaSimbolos.buscar(lexema, TablaSimbolos.TOKEN_ID);
             yylval = new ParserVal(s);
             yylval.sval = lexema;
             yylval.ival = Parser.ID;
@@ -425,7 +468,7 @@ public class AnalizadorLexico {
         }
 
         if ("CONSTANTE_ULONGINT".equals(tipo)) {
-            Simbolo s = TablaSimbolos.buscar(lexema);
+            Simbolo s = TablaSimbolos.buscar(lexema, TablaSimbolos.TOKEN_CTE);
             yylval = new ParserVal(s);
             yylval.sval = lexema;
             yylval.ival = Parser.CTE_ULONGINT;
@@ -433,7 +476,7 @@ public class AnalizadorLexico {
         }
 
         if ("CONSTANTE_DOUBLEF".equals(tipo)) {
-            Simbolo s = TablaSimbolos.buscar(lexema);
+            Simbolo s = TablaSimbolos.buscar(lexema, TablaSimbolos.TOKEN_CTE);
             yylval = new ParserVal(s);
             yylval.sval = lexema;
             yylval.ival = Parser.CTE_DOUBLEF;
@@ -441,7 +484,7 @@ public class AnalizadorLexico {
         }
 
         if ("CADENA".equals(tipo)) {
-            Simbolo s = TablaSimbolos.buscar(lexema);
+            Simbolo s = TablaSimbolos.buscar(lexema, TablaSimbolos.TOKEN_CADENA);
             yylval = new ParserVal(s);
             yylval.sval = lexema;
             yylval.ival = Parser.CADENA;

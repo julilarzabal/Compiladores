@@ -1,27 +1,40 @@
 import java.io.IOException;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
         if (args.length < 1) {
             System.err.println("Uso: java Main <archivo-fuente>");
-            return;
+            System.exit(2);
         }
+
+        int resultadoParser = -1;
+        Parser parser = null;
+        String fallo = null;
 
         try {
             // 1. Inicializar el Analizador Léxico
             AnalizadorLexico lexico = new AnalizadorLexico(args[0]);
-            
+
             // 2. Inicializar el Parser (Analizador Sintáctico) generado por YACC
-            Parser parser = new Parser(lexico);
+            parser = new Parser(lexico);
 
             System.out.println("==========================================");
             System.out.println("        INICIANDO COMPILACIÓN             ");
             System.out.println("==========================================");
 
             // 3. Ejecutar el análisis sintáctico (internamente llama a lexico.yylex())
-            parser.yyparse(); 
+            resultadoParser = parser.yyparse();
+        } catch (IOException e) {
+            System.err.println("Error al leer el archivo: " + e.getMessage());
+            System.exit(2);
+        } catch (RuntimeException | StackOverflowError e) {
+            // Una falla interna no debe ocultar lo que ya se detectó: se informa y se muestra el resumen
+            fallo = "El análisis se interrumpió por una falla interna (" + e + ")";
+        }
 
-            // 4. Imprimir las Estructuras Sintácticas detectadas
+        // 4. Estructuras sintácticas detectadas
+        if (parser != null) {
             System.out.println("\n--- Estructuras Sintácticas Detectadas ---");
             if (parser.getEstructurasDetectadas().isEmpty()) {
                 System.out.println("No se detectaron estructuras (o hubo error temprano).");
@@ -30,22 +43,42 @@ public class Main {
                     System.out.println(est);
                 }
             }
-
-            // 5. Imprimir los Errores (Léxicos salen por consola al instante, los sintácticos se acumulan)
-            System.out.println("\n--- Reporte de Errores Sintácticos ---");
-            if (parser.getErrores().isEmpty()) {
-                System.out.println("No se encontraron errores sintácticos.");
-            } else {
-                for (String err : parser.getErrores()) {
-                    System.out.println(err);
-                }
-            }
-
-            // 6. Imprimir la Tabla de Símbolos
-            TablaSimbolos.imprimirTabla();
-
-        } catch (IOException e) {
-            System.err.println("Error al leer el archivo: " + e.getMessage());
         }
+
+        // 5. Reporte global de advertencias y errores (léxicos y sintácticos)
+        List<String> advertencias = AccionSemantica.getAdvertenciasLexicas();
+        List<String> erroresLex = AccionSemantica.getErroresLexicos();
+        List<String> erroresSint = parser != null ? parser.getErrores() : List.of();
+
+        System.out.println("\n--- Advertencias ---");
+        if (advertencias.isEmpty()) System.out.println("No hay advertencias.");
+        for (String a : advertencias) System.out.println(a);
+
+        System.out.println("\n--- Reporte de Errores Léxicos ---");
+        if (erroresLex.isEmpty()) System.out.println("No se encontraron errores léxicos.");
+        for (String e : erroresLex) System.out.println(e);
+
+        System.out.println("\n--- Reporte de Errores Sintácticos ---");
+        if (erroresSint.isEmpty()) System.out.println("No se encontraron errores sintácticos.");
+        for (String e : erroresSint) System.out.println(e);
+
+        // 6. Tabla de símbolos
+        TablaSimbolos.imprimirTabla();
+
+        // 7. Resultado final
+        int total = erroresLex.size() + erroresSint.size();
+        System.out.println("==========================================");
+        if (fallo != null) {
+            System.out.println(fallo);
+        }
+        if (fallo == null && resultadoParser == 0 && total == 0) {
+            System.out.println("COMPILACIÓN EXITOSA: sin errores léxicos ni sintácticos.");
+        } else {
+            System.out.println("COMPILACIÓN CON ERRORES: " + erroresLex.size() + " léxico(s), "
+                    + erroresSint.size() + " sintáctico(s)"
+                    + (resultadoParser != 0 ? "; el análisis sintáctico no pudo completarse." : "."));
+        }
+        System.out.println("==========================================");
+        System.exit(fallo == null && resultadoParser == 0 && total == 0 ? 0 : 1);
     }
 }
