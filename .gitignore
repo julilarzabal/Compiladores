@@ -1,0 +1,8 @@
+# Compilados
+*.class
+*.jar
+
+# Salida de byacc (se regenera desde gramatica.y)
+y.output
+y.tab.c
+y.tab.h
