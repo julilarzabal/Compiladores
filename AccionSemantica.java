@@ -71,9 +71,17 @@ public class AccionSemantica {
         
         public final boolean consumido;
 
+        // true -> el lexema es inválido y getToken() debe descartar lo que le sigue pegado (hasta un delimitador válido)
+        public final boolean descartarResto;
+
         public Resultado(Token token, boolean consumido) {
+            this(token, consumido, false);
+        }
+
+        public Resultado(Token token, boolean consumido, boolean descartarResto) {
             this.token = token;
             this.consumido = consumido;
+            this.descartarResto = descartarResto;
         }
     }
 
@@ -200,8 +208,9 @@ public class AccionSemantica {
         if (!esDelimitadorValido(caracter)) {
         errorLexico(lineaActual, "identificador inválido '" + idStr + caracter + "'");
         
-        buffer.setLength(0); 
-        return new Resultado(null, true); 
+        buffer.setLength(0);
+        // Se descarta también lo que sigue pegado (ej. "def" en "abc@def") para que no sea otro identificador
+        return new Resultado(null, true, true);
     }
 
         // 5. Alta (o recuperación) en la Tabla de Símbolos
@@ -312,7 +321,7 @@ public class AccionSemantica {
         return new Resultado(null, false);
     }
 
-    private static boolean esDelimitadorValido(char c) {
+    public static boolean esDelimitadorValido(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\0' || c == (char)-1
         || c == '+' || c == '-' || c == '*' || c == '/' 
         || c == '(' || c == ')' || c == ',' || c == ';' || c == '.'

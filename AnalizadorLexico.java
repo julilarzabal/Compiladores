@@ -391,13 +391,26 @@ public class AnalizadorLexico {
 
             // Tras un error léxico dentro de un lexema, se descarta el resto del lexema mal formado
             // para que sus fragmentos no se reinterpreten como identificadores o constantes.
-            if (accion == AccionSemantica.AS_Error && resultado.consumido && AccionSemantica.esCaracterPalabra(c)) {
+            boolean errorConsumido = accion == AccionSemantica.AS_Error && resultado.consumido
+                    && !AccionSemantica.esDelimitadorValido(c);
+            if (errorConsumido || resultado.descartarResto) {
+                char resto = leerSiguienteCaracter();
+                while (!AccionSemantica.esDelimitadorValido(resto)) {
+                    resto = leerSiguienteCaracter();
+                }
+                devolverCaracter(resto);
+            }
+
+            // Error dentro de procesarID (carácter inválido pegado al id): descartar el resto del lexema
+            if (accion == AccionSemantica.AS_Procesar_ID && resultado.token == null && resultado.consumido) {
                 char resto = leerSiguienteCaracter();
                 while (AccionSemantica.esCaracterPalabra(resto)) {
                     resto = leerSiguienteCaracter();
                 }
                 devolverCaracter(resto);
             }
+
+            
 
             if (cadenaCortada) {
                 descartarRestoDeCadenaCortada();
