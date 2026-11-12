@@ -5,6 +5,8 @@ public class Simbolo {
     private String lexema;
     private int idToken;
     private Map<String, Object> atributos;
+    // Referencias internas del compilador (tipo, miembros de clase, parámetros...). No se muestran en la tabla.
+    private Map<String, Object> internos = new HashMap<>();
 
     public Simbolo(String lexema, int idToken) {
         this.lexema = lexema;
@@ -30,6 +32,18 @@ public class Simbolo {
 
     public Object getAtributo(String clave) {
         return this.atributos.get(clave);
+    }
+
+    public void setInterno(String clave, Object valor) {
+        this.internos.put(clave, valor);
+    }
+
+    public Object getInterno(String clave) {
+        return this.internos.get(clave);
+    }
+
+    public Map<String, Object> getAtributos() {
+        return atributos;
     }
 
     @Override

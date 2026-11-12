@@ -1,0 +1,57 @@
+prog
+class ca
+begin
+    private ulongint a;
+    ulongint b;
+    ulongint m(ulongint p)
+    begin
+        a := p;
+        ret(p);
+    end;
+    friend cb;
+    friend fa;
+    friend nada;
+end;
+class cb
+begin
+    ulongint x;
+    extends ca;
+    ulongint k(ulongint w)
+    begin
+        ret(1$ul);
+    end;
+end;
+class cc
+begin
+    extends nodef;
+    extends cc;
+    ulongint b;
+    ulongint b;
+end;
+ulongint function fa(ulongint p)
+    ca o;
+begin
+    o.a := 1$ul;
+    ret(p);
+end;
+ulongint function fb(ulongint p)
+    ca o;
+begin
+    o.a := 1$ul;
+    ret(p);
+end;
+ca oa;
+cb ob;
+begin
+    oa.a := 1$ul;
+    oa.b := 2$ul;
+    ob.b := 3$ul;
+    ob.ca.b := 4$ul;
+    ob.cc.b := 5$ul;
+    ob.x := 6$ul;
+    oa.zzz := 7$ul;
+    oa.m(1$ul);
+    ob.ca.m(1$ul, 2$ul);
+    ob.m(2$ul);
+    nodeclarada := 1$ul;
+end;

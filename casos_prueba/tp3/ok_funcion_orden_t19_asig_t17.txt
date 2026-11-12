@@ -1,0 +1,14 @@
+prog
+ulongint a, b, c;
+ulongint function f(ulongint p1, ulongint p2, ulongint p3)
+    ulongint local;
+begin
+    local := p1 + p2;
+    ret(local + p3);
+end;
+begin
+    a := 1$ul;
+    b := 2$ul;
+    c := f(a, b=(4$ul), a+b)[1$ul, 3$ul, 2$ul];
+    c := f(a, b, c)[1$ul, 2$ul, 3$ul];
+end;

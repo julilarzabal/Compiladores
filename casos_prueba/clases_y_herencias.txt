@@ -1,7 +1,7 @@
 prog_clases
 class ca
 begin
-    private ulongint a;
+    ulongint a;
     private ulongint m(ulongint p)
     begin
         ret(p);

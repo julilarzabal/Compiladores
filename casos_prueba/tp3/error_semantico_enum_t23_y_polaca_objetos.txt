@@ -1,0 +1,27 @@
+prog
+typedef pares = [2$ul, 4$ul, 6$ul];
+typedef raros = [1$ul, 2.5];
+pares p1, p2;
+noexiste q;
+doublef d, e;
+ulongint n;
+class ca
+begin
+    ulongint a;
+    ulongint m(ulongint v)
+    begin
+        a := v;
+        ret(a + 1$ul);
+    end;
+end;
+ca obj;
+begin
+    p1 := 4$ul;
+    p2 := 5$ul;
+    p1 := n;
+    d := todf(n + 1$ul) * -2.5;
+    e := -d;
+    obj.a := 3$ul;
+    n := obj.m(n + 1$ul) + obj.a;
+    obj.m(2$ul);
+end;

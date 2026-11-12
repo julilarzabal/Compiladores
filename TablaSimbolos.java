@@ -82,14 +82,53 @@ public class TablaSimbolos {
         return s != null && s.getIdToken() == TOKEN_PALABRA_RESERVADA;
     }
 
-    // imprime el contenido de la tabla de simbolos
+    public static java.util.Collection<Simbolo> simbolos() {
+        return tabla.values();
+    }
+
+    // Los identificadores que el léxico dio de alta con su lexema "crudo" y que no fueron declarados con su
+    // ámbito (name mangling) son reemplazados por las entradas con ámbito, por lo que se quitan al finalizar.
+    public static void eliminarIdentificadoresSinAmbito() {
+        tabla.values().removeIf(s -> s.getIdToken() == TOKEN_ID && s.getAtributo("ambito") == null);
+    }
+
+    // imprime el contenido de la tabla de simbolos (las palabras reservadas no se listan)
     public static void imprimirTabla() {
         System.out.println("\n==========================================");
         System.out.println("       CONTENIDO DE LA TABLA DE SÍMBOLOS   ");
         System.out.println("==========================================");
-        for (Map.Entry<String, Simbolo> entry : tabla.entrySet()) {
-            System.out.println(entry.getValue());
+        java.util.List<Simbolo> lista = new java.util.ArrayList<>();
+        for (Simbolo s : tabla.values()) {
+            if (s.getIdToken() != TOKEN_PALABRA_RESERVADA) lista.add(s);
+        }
+        lista.sort(java.util.Comparator.comparing((Simbolo s) -> categoria(s))
+                .thenComparing(Simbolo::getLexema));
+        String actual = "";
+        for (Simbolo s : lista) {
+            String cat = categoria(s);
+            if (!cat.equals(actual)) {
+                actual = cat;
+                System.out.println("\n-- " + nombreCategoria(s) + " --");
+            }
+            StringBuilder sb = new StringBuilder("  " + s.getLexema());
+            for (java.util.Map.Entry<String, Object> e : s.getAtributos().entrySet()) {
+                if (e.getKey().equals("nombre") || e.getKey().equals("ambito") && s.getIdToken() != TOKEN_ID) continue;
+                sb.append(" | ").append(e.getKey()).append(": ").append(e.getValue());
+            }
+            System.out.println(sb);
         }
         System.out.println("==========================================\n");
+    }
+
+    private static String categoria(Simbolo s) {
+        if (s.getIdToken() == TOKEN_CTE) return "2";
+        if (s.getIdToken() == TOKEN_CADENA) return "3";
+        return "1";
+    }
+
+    private static String nombreCategoria(Simbolo s) {
+        if (s.getIdToken() == TOKEN_CTE) return "Constantes";
+        if (s.getIdToken() == TOKEN_CADENA) return "Cadenas de caracteres";
+        return "Identificadores (nombre:ámbito)";
     }
 }

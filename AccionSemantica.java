@@ -44,15 +44,13 @@ public class AccionSemantica {
 
     private static void errorLexico(int linea, String mensaje) {
         lineasConErrorLexico.add(linea);
-        String err = "Línea " + linea + ": Error léxico - " + mensaje;
-        erroresLexicos.add(err);
-        System.err.println(err);
+        erroresLexicos.add("Línea " + linea + ": Error léxico - " + mensaje);
+        Errores.agregar(Errores.LEXICO, linea, mensaje);
     }
 
     private static void advertenciaLexica(int linea, String mensaje) {
-        String adv = "Advertencia línea " + linea + ": " + mensaje;
-        advertenciasLexicas.add(adv);
-        System.out.println(adv);
+        advertenciasLexicas.add("Advertencia línea " + linea + ": " + mensaje);
+        Errores.agregar(Errores.ADVERTENCIA, linea, mensaje);
     }
 
     // Letra, dígito, '_' o '$' (ASCII): caracteres que pueden formar parte de un lexema mal formado

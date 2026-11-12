@@ -11,5 +11,5 @@ BEGIN
     y := 10$ul;
 
     {{ tema 19: invocacion con orden de evaluacion obligatorio }}
-    x := multiplicar(x, y)[1$ul];
+    x := multiplicar(x, y)[1$ul, 2$ul];
 END;

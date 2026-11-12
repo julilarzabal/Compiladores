@@ -124,6 +124,8 @@ public class AnalizadorLexico {
     public AnalizadorLexico(String rutaArchivo) throws IOException {
         lineaActual = 1;
         AccionSemantica.reiniciarReportes();
+        Errores.reiniciar();
+        Semantica.reiniciar();
         this.fuente = new String(Files.readAllBytes(Paths.get(rutaArchivo))).toCharArray();
         if (!matricesCargadas) {
             cargarMatrices(matrizEstados, matrizAcciones);
@@ -436,7 +438,9 @@ public class AnalizadorLexico {
             token = getToken(bufferToken);
         }
 
-        System.out.println("Token detectado: " + token.getLexema() + " | Tipo: " + token.getTipo());
+        if (Errores.verbose) {
+            System.out.println("Token detectado: " + token.getLexema() + " | Tipo: " + token.getTipo());
+        }
 
         if ("EOF".equals(token.getTipo())) {
             return 0; // Marca estándar de fin de entrada para YACC

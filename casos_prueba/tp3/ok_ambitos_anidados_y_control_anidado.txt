@@ -1,0 +1,32 @@
+main
+ulongint a;
+ulongint function aa(ulongint x)
+    ulongint a;
+    ulongint function aaa(ulongint w)
+        ulongint x;
+    begin
+        x := w + a;
+        ret(x);
+    end;
+begin
+    a := aaa(x)[1$ul];
+    ret(a);
+end;
+ulongint function bb(ulongint z)
+    ulongint a;
+begin
+    a := z;
+    ret(a + z);
+end;
+begin
+    a := 1$ul;
+    while (a < 5$ul) repeat begin
+        if (a == 2$ul)
+            a := a + 2$ul;
+        else
+            begin
+                while (a > 0$ul) repeat a := a - 1$ul;
+            end;
+        end_if;
+    end;
+end;
