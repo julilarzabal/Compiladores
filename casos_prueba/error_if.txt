@@ -7,5 +7,4 @@ BEGIN
     IF (a < 20$ul)
     BEGIN
         a := a + 1$ul;
-    END;
 END;

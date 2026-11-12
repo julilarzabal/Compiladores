@@ -54,6 +54,9 @@ import java.util.*;
 %left ID
 %left error
 %left ';'
+/* IF sin END_IF: ante ELSE o END_IF se prefiere seguir el IF (shift); evita el conflicto shift/reduce */
+%nonassoc IF_SIN_END_IF
+%nonassoc ELSE END_IF
 
 /* REGLAS GRAMATICALES */
 /* no terminal : definicion {acción} */
@@ -387,7 +390,7 @@ sentencia_if : IF '(' condicion ')' accion_bf bloque_ejecutable parte_else END_I
                     yyerrok();
                 }
              /* Error 3: Falta la palabra clave 'END_IF' */
-             | IF '(' condicion ')' accion_bf bloque_ejecutable parte_else ';'
+             | IF '(' condicion ')' accion_bf bloque_ejecutable parte_else %prec IF_SIN_END_IF
                 {
                     yyerror("Error sintáctico: Falta la palabra clave 'END_IF' al final del IF.");
                     yyerrok();
@@ -400,7 +403,7 @@ accion_bf: /* vacio */
             }
          ;
 
-parte_else: /* vacio */
+parte_else: /* vacio */ %prec PREC_VACIO
                 {
                     Semantica.finIfSinElse();
                 }
