@@ -2,16 +2,8 @@ import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) {
-        String archivo = null;
-        for (String a : args) {
-            if (a.equals("-v")) {
-                Errores.verbose = true;   // muestra también tokens y estructuras sintácticas (TP 1 y 2)
-            } else {
-                archivo = a;
-            }
-        }
-        if (archivo == null) {
-            System.err.println("Uso: java -jar compilador.jar [-v] <archivo-fuente>");
+        if (args.length < 1) {
+            System.err.println("Uso: java Main <archivo-fuente>");
             System.exit(2);
         }
 
@@ -20,7 +12,7 @@ public class Main {
 
         try {
             // 1. Analizador Léxico + 2. Parser (YACC), que invoca al léxico y genera el código intermedio
-            AnalizadorLexico lexico = new AnalizadorLexico(archivo);
+            AnalizadorLexico lexico = new AnalizadorLexico(args[0]);
             Parser parser = new Parser(lexico);
             resultadoParser = parser.yyparse();
         } catch (IOException e) {

@@ -11,9 +11,6 @@ public class Errores {
     public static final String SEMANTICO = "Semántico";
     public static final String ADVERTENCIA = "Advertencia";
 
-    /** Si es true se muestran también los tokens y las estructuras sintácticas (salida de los TP 1 y 2). */
-    public static boolean verbose = false;
-
     private record Entrada(int linea, String etapa, String mensaje, int orden) {}
 
     private static final List<Entrada> entradas = new ArrayList<>();
