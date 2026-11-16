@@ -70,7 +70,10 @@ import java.util.*;
 
 programa: ID sentencias_declarativas bloque_principal opt_punto_coma
             {
-                Semantica.confirmarNombrePrograma($1);
+                Semantica.confirmarNombrePrograma();
+                assert $1.equals(Semantica.getNombrePrograma())
+                        : "El nombre del programa confirmado ('" + $1 + "') no coincide con el registrado ('"
+                                + Semantica.getNombrePrograma() + "')";
                 imprimirEstructura("Programa: " + $1, AnalizadorLexico.lineaActual);
                 nivelFuncion = 0;
             }
@@ -771,14 +774,12 @@ void imprimirEstructura(String nombre, Object info) {
     ultimoErrorGenerico = false;
     String registro = "Línea " + AnalizadorLexico.lineaActual + ": Estructura reconocida: " + nombre + " (" + info + ")";
     estructurasDetectadas.add(registro);
-    if (Errores.verbose) System.out.println(registro);
 }
 
 void imprimirEstructura(String nombre, int linea) {
     ultimoErrorGenerico = false;
     String registro = "Línea " + linea + ": Estructura reconocida: " + nombre;
     estructurasDetectadas.add(registro);
-    if (Errores.verbose) System.out.println(registro);
 }
 
 public List<String> getErrores() {

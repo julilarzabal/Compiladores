@@ -16,7 +16,6 @@ Como `Parser.java` y `ParserVal.java` ya están generados en el repositorio si n
 
 ## Ejecutar
     java -jar compilador.jar casos_prueba/tp3/ok_if_while_pout.txt
-    java -jar compilador.jar -v <archivo>     # además muestra tokens y estructuras sintácticas (TP 1 y 2)
 
 La salida muestra, en este orden: la **polaca inversa** (programa principal y cada función / método, con la
 dirección de cada paso y los nombres de los símbolos con su ámbito, ej. `a:main:aa`), el reporte único de

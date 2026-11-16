@@ -846,14 +846,12 @@ void imprimirEstructura(String nombre, Object info) {
     ultimoErrorGenerico = false;
     String registro = "Línea " + AnalizadorLexico.lineaActual + ": Estructura reconocida: " + nombre + " (" + info + ")";
     estructurasDetectadas.add(registro);
-    if (Errores.verbose) System.out.println(registro);
 }
 
 void imprimirEstructura(String nombre, int linea) {
     ultimoErrorGenerico = false;
     String registro = "Línea " + linea + ": Estructura reconocida: " + nombre;
     estructurasDetectadas.add(registro);
-    if (Errores.verbose) System.out.println(registro);
 }
 
 public List<String> getErrores() {
@@ -1046,7 +1044,10 @@ boolean doaction;
 case 1:
 //#line 72 "gramatica.y"
 {
-                Semantica.confirmarNombrePrograma(val_peek(3).sval);
+                Semantica.confirmarNombrePrograma();
+                assert val_peek(3).sval.equals(Semantica.getNombrePrograma())
+                        : "El nombre del programa confirmado ('" + val_peek(3).sval + "') no coincide con el registrado ('"
+                                + Semantica.getNombrePrograma() + "')";
                 imprimirEstructura("Programa: " + val_peek(3).sval, AnalizadorLexico.lineaActual);
                 nivelFuncion = 0;
             }

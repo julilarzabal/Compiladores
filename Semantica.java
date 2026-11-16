@@ -87,13 +87,17 @@ public class Semantica {
         polacasActivas.add(principal);
     }
 
-    /** El primer token del programa, si es un identificador, es el nombre del programa (= ámbito global). */
+    // El primer token del programa, si es un identificador, es el nombre del programa (= ámbito global)
     public static void setNombrePrograma(String nombre) {
         if (!iniciado) nombrePrograma = nombre;
     }
 
-    public static void confirmarNombrePrograma(String nombre) {
+    public static void confirmarNombrePrograma() {
         nombreConfirmado = true;
+    }
+
+    public static String getNombrePrograma() {
+        return nombrePrograma;
     }
 
     public static List<Polaca> getPolacas() {

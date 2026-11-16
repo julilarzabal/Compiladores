@@ -28,7 +28,7 @@ public class Polaca {
         public String mostrar() {
             switch (clase) {
                 case SIMBOLO:
-                    if (simbolo.getIdToken() == TablaSimbolos.TOKEN_CADENA) return "{" + simbolo.getLexema() + "}";
+                    if (simbolo.getIdToken() == TablaSimbolos.TOKEN_CADENA) return "{" + simbolo.getLexema() + "}"; // diferencia los strings literales
                     return simbolo.getLexema();
                 case DIRECCION:
                     return direccion < 0 ? "?" : String.valueOf(direccion);
