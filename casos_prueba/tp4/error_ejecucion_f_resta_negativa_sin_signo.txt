@@ -1,0 +1,8 @@
+prog
+ulongint a, b, c;
+begin
+    a := 3$ul;
+    b := 5$ul;
+    c := a - b;
+    pout({no llega});
+end;

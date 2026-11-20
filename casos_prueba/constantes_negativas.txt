@@ -1,0 +1,6 @@
+progama_constantes_negativas
+doublef d1, d2;
+begin
+    d1 := -2.5d+1;
+    d2 := d1 + -0.5d-2;
+end;

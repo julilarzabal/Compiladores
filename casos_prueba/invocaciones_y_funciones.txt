@@ -1,0 +1,15 @@
+pruebafunciones
+ULONGINT x, y;
+
+ULONGINT FUNCTION multiplicar(ULONGINT a, ULONGINT b)
+BEGIN
+    RET(a * b);
+END;
+
+BEGIN
+    x := 5$ul;
+    y := 10$ul;
+
+    {{ tema 19: invocacion con orden de evaluacion obligatorio }}
+    x := multiplicar(x, y)[1$ul, 2$ul];
+END;

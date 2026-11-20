@@ -1,0 +1,8 @@
+p
+begin
+ x := 1.0d-;
+ y := 1.0d;
+ z := 1.;
+ pout({hola
+ mundo});
+end;

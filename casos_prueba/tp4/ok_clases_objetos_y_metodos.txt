@@ -1,0 +1,41 @@
+prog_c
+class ca
+begin
+   ulongint a;
+   doublef d;
+   ulongint suma(ulongint p)
+   begin
+      a := a + p;
+      ret(a);
+   end;
+   doublef media(doublef q)
+   begin
+      ret(d / q);
+   end;
+end;
+class cb
+begin
+   ulongint b;
+   extends ca;
+end;
+ca o1, o2;
+cb o3;
+ulongint r, k;
+begin
+   o1.a := 10$ul;
+   o2.a := 100$ul;
+   o1.d := 8.0;
+   r := o1.suma(5$ul);
+   pout(r);
+   r := o2.suma(1$ul);
+   pout(r);
+   pout(o1.a);
+   pout(o2.a);
+   o3.ca.a := 7$ul;
+   o3.b := 3$ul;
+   k := o3.ca.suma(o3.b);
+   pout(k);
+   o2 := o1;
+   pout(o2.a);
+   pout(o1.media(4.0));
+end;

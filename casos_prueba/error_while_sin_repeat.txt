@@ -1,0 +1,9 @@
+prog_err_while
+ULONGINT i;
+
+BEGIN
+    while (i < 10$ul)
+    BEGIN
+        i := i + 1$ul;
+    END;
+END;

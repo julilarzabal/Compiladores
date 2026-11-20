@@ -1,0 +1,9 @@
+prog
+ulongint a;
+typedef colores = [1$ul, 2$ul, 3$ul];
+colores col;
+begin
+    a := 7$ul;
+    col := a + 1$ul;
+    pout({no llega});
+end;

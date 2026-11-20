@@ -1,0 +1,10 @@
+programa_typedef
+
+typedef colores = [1$ul, 2$ul, 3$ul];
+colores c1, c2;
+ulongint v;
+begin
+    c1 := 1$ul;
+    c2 := 2$ul;
+    v := c1;
+end;

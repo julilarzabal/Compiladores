@@ -1,0 +1,19 @@
+prog
+ulongint a, k, j, x, y, z;
+begin
+    x := y + z * 2$ul;
+    if (a > 0$ul)
+        begin
+            k := k * 5$ul;
+        end;
+    else
+        begin
+            j := j + 3$ul;
+        end;
+    end_if;
+    while (a < 10$ul) repeat begin
+        a := a + 1$ul;
+    end;
+    pout({fin});
+    pout(a);
+end;

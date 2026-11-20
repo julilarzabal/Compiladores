@@ -1,0 +1,8 @@
+prog
+doublef x, y;
+begin
+    x := 1.0D+200;
+    y := x * 1.0D+100;
+    y := x * x;
+    pout({no llega});
+end;

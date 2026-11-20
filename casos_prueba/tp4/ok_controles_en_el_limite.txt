@@ -1,0 +1,22 @@
+prog
+ulongint a, b, c;
+doublef x, y;
+typedef colores = [1$ul, 2$ul, 3$ul];
+typedef niveles = [0.5, 1.5];
+colores col;
+niveles niv;
+begin
+    a := 4294967294$ul;
+    b := 1$ul;
+    c := a + b;
+    pout(c);
+    c := c - a - b;
+    pout(c);
+    col := 2$ul;
+    col := b + 2$ul;
+    pout(col);
+    niv := 1.5;
+    x := 1.0D+200;
+    y := x * 1.0D+100;
+    pout({todos los controles pasaron});
+end;

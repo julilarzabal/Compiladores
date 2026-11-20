@@ -1,0 +1,17 @@
+programa_errores
+
+{{con este test de error demostramos que reconoce los errores sintacticos y los imprime con su explicacion}}
+{{Ademas de demostrar que se recupera ante errores y no frena la ejecucion}}
+ULONGINT a, b
+DOUBLEF x;
+
+BEGIN
+    a := 10$ul
+    while (a < b) 
+        a := a + 1$ul;
+
+    x := todf(a;
+    a := b := (10$ul);
+    pout();
+    typedef_mal = [1$ul, 2$ul];
+END

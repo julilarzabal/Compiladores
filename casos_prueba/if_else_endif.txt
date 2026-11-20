@@ -1,0 +1,19 @@
+programa_if
+ULONGINT a;
+DOUBLEF x;
+
+BEGIN
+a := 10$ul;
+x := 20.5d1;
+
+IF (a < 20$ul)
+BEGIN
+    a := a + 1$ul;
+END;
+ELSE
+BEGIN
+    a := a - 1$ul;
+END;
+END_IF;
+
+END;

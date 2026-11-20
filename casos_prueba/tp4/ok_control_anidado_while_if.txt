@@ -1,0 +1,35 @@
+prog
+ulongint i, j, suma, pares, mayor;
+begin
+    i := 0$ul;
+    suma := 0$ul;
+    pares := 0$ul;
+    mayor := 0$ul;
+    while (i < 6$ul) repeat begin
+        j := 0$ul;
+        while (j < i) repeat begin
+            suma := suma + 1$ul;
+            j := j + 1$ul;
+        end;
+        if (i == 2$ul)
+            pares := pares + 10$ul;
+        else
+            begin
+                if (i > 3$ul)
+                    mayor := mayor + 1$ul;
+                end_if;
+            end;
+        end_if;
+        i := i + 1$ul;
+    end;
+    pout(suma);
+    pout(pares);
+    pout(mayor);
+    if (suma > 14$ul)
+        while (mayor > 0$ul) repeat begin
+            mayor := mayor - 1$ul;
+            pout(mayor);
+        end;
+    end_if;
+    pout({fin});
+end;

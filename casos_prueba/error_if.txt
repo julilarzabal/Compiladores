@@ -1,0 +1,10 @@
+programa_error_if   {{falta el end_if para cerrar el if, queda abierto}}
+ULONGINT a;
+
+BEGIN
+    a := 10$ul;
+
+    IF (a < 20$ul)
+    BEGIN
+        a := a + 1$ul;
+END;

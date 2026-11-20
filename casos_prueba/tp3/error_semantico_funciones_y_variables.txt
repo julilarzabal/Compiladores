@@ -1,0 +1,21 @@
+prog
+ulongint a, a;
+ulongint function f(ulongint p)
+begin
+    ret(p);
+end;
+ulongint function f(ulongint q)
+begin
+    ret(q);
+end;
+begin
+    a := zz + 1$ul;
+    f := 2$ul;
+    a := a(1$ul)[1$ul];
+    a := g(1$ul)[1$ul];
+    a := f(1$ul, 2$ul)[1$ul, 2$ul];
+    a := f(1$ul);
+    a := f(1$ul)[2$ul];
+    a := f(1$ul)[1$ul, 1$ul];
+    prog := 3$ul;
+end;

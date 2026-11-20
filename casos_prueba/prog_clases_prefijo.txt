@@ -1,0 +1,24 @@
+prog_clases
+class ca
+begin
+   ulongint a;
+   ulongint m(ulongint p)
+   begin
+      ret(p);
+   end;
+   friend cb;
+end;
+class cb
+begin
+   ulongint b;
+   extends ca;
+end;
+ulongint a, x;
+ca obj_a;
+cb obj_b;
+begin
+   obj_a.a = 10$ul;
+   obj_b.ca.a = 20$ul;
+   obj_b.ca.m(a);
+   x := obj_b.ca.m(a) + 1$ul;
+end;

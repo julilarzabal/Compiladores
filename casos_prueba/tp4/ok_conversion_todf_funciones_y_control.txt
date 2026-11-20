@@ -1,0 +1,32 @@
+prog
+ulongint a, b, c;
+doublef x, y;
+ulongint function f(ulongint p1, ulongint p2, ulongint p3)
+    ulongint local;
+begin
+    local := p1 + p2;
+    ret(local + p3);
+end;
+begin
+    a := 1$ul;
+    b := 2$ul;
+    c := f(a, b=(4$ul), a+b)[1$ul, 3$ul, 2$ul];
+    pout(c);
+    c := f(a, b, c)[1$ul, 2$ul, 3$ul];
+    pout(c);
+    x := todf(a + b) * 2.5;
+    y := x / 4.0 - 1.0;
+    pout(x);
+    pout(y);
+    pout({fin});
+    a := 0$ul;
+    while (a < 3$ul) repeat begin
+        pout(a);
+        a := a + 1$ul;
+    end;
+    if (x > y)
+        pout({x mayor});
+    else
+        pout({x menor});
+    end_if;
+end;

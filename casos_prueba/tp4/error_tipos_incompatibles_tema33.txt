@@ -1,0 +1,20 @@
+prog
+ulongint a, b;
+doublef x, y, z;
+doublef function g(ulongint p)
+begin
+    ret(p);
+end;
+begin
+    z := x + a;
+    z := z + a + b;
+    a := x + y;
+    z := todf(a + b);
+    z := todf(a) + y;
+    a := todf(b);
+    if (a < x)
+        pout(a);
+    end_if;
+    z := todf(x);
+    pout(g(x)[1$ul]);
+end;

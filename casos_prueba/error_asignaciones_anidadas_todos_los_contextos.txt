@@ -1,0 +1,9 @@
+p
+begin
+ x := b=(c=(1$ul));
+ pout(a=(b=(1.0)));
+ if (a=(b=(1.0)) == 2.0) x := 1$ul; end_if;
+ y := f(a=(b=(1.0)));
+ ret(a=(b=(1$ul)));
+ z := todf(a=(b=(1$ul)));
+end;
