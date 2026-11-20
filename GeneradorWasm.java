@@ -206,7 +206,7 @@ public class GeneradorWasm {
         globales.add(new String[]{nombre, tipo});
         return globales.size() - 1;
     }
-
+    
     // Variable, parámetro o atributo de clase: un global mutable inicializado en cero.
     private static int variable(Simbolo s) {
         Integer i = indiceVariable.get(s);
