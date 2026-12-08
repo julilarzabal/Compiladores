@@ -1,6 +1,6 @@
 # Compilados
 *.class
-*.jar
+// *.jar
 
 # Salida de byacc (se regenera desde gramatica.y)
 y.output
