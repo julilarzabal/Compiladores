@@ -687,6 +687,29 @@ public class Semantica {
         return s;
     }
 
+    @SuppressWarnings("unchecked")
+    private static List<Simbolo> atributosDe(Simbolo clase) {
+        return new ArrayList<>(((Map<String, Simbolo>) clase.getInterno("atributos")).values());
+    }
+
+    // Da de alta en la tabla los atributos propios y heredados de un objeto, aunque todavía no se usen.
+    private static void registrarAtributosObjeto(Simbolo objeto) {
+        Simbolo clase = claseDe(objeto);
+        if (clase == null) return;
+        registrarAtributosObjeto(objeto, clase, clase, new LinkedHashSet<Simbolo>());
+    }
+
+    private static void registrarAtributosObjeto(Simbolo objeto, Simbolo raiz, Simbolo clase, Set<Simbolo> visitadas) {
+        if (!visitadas.add(clase)) return;
+        String prefijo = clase == raiz ? null : nombreOriginal(clase);
+        for (Simbolo a : atributosDe(clase)) {
+            instancia(objeto, prefijo, a, "atributo de objeto");
+        }
+        for (Simbolo p : padres(clase)) {
+            registrarAtributosObjeto(objeto, raiz, p, visitadas);
+        }
+    }
+
     // Invocaciones: chequeos, copia de parámetros y Tema 19 (orden de evaluación)
 
 
@@ -815,6 +838,13 @@ public class Semantica {
             prog.setAtributo("nombre", nombrePrograma);
             prog.setAtributo("uso", USO_PROGRAMA);
             prog.setAtributo("ambito", nombrePrograma);
+        }
+        // Copia defensiva: instancia() da de alta nuevos símbolos mientras se recorre la tabla.
+        for (Simbolo s : new ArrayList<>(TablaSimbolos.simbolos())) {
+            if (s.getIdToken() != TablaSimbolos.TOKEN_ID) continue;
+            String u = uso(s);
+            if (!u.equals(USO_VARIABLE) && !u.equals(USO_PARAMETRO) && !u.equals(USO_ATRIBUTO)) continue;
+            registrarAtributosObjeto(s);
         }
         TablaSimbolos.eliminarIdentificadoresSinAmbito();
     }
