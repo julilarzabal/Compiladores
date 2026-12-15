@@ -516,12 +516,12 @@ sentencia_invocacion: invocacion_funcion ';'
 
 /* Llamada a método como sentencia */
 
-sentencia_llamada_metodo: ID '.' ID '(' inicio_args lista_argumentos ')' ';'
+sentencia_llamada_metodo: ID '.' ID '(' inicio_args lista_argumentos ')' opt_orden ';'
             {
                 Semantica.invocarMetodo($1, null, $3);
                 imprimirEstructura("Llamada a método como sentencia", AnalizadorLexico.lineaActual);
             }
-        | ID '.' ID '.' ID '(' inicio_args lista_argumentos ')' ';'
+        | ID '.' ID '.' ID '(' inicio_args lista_argumentos ')' opt_orden ';'
             {
                 Semantica.invocarMetodo($1, $3, $5);
                 imprimirEstructura("Llamada a método con prefijo de clase como sentencia", AnalizadorLexico.lineaActual);
@@ -645,11 +645,11 @@ constante: CTE_ULONGINT
             }
          ;
 
-llamada_metodo_expr: ID '.' ID '(' inicio_args lista_argumentos ')'
+llamada_metodo_expr: ID '.' ID '(' inicio_args lista_argumentos ')' opt_orden
             {
                 $$ = Semantica.invocarMetodo($1, null, $3);
             }
-                   | ID '.' ID '.' ID '(' inicio_args lista_argumentos ')'
+                   | ID '.' ID '.' ID '(' inicio_args lista_argumentos ')' opt_orden
             {
                 $$ = Semantica.invocarMetodo($1, $3, $5);
             }

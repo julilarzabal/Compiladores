@@ -746,7 +746,7 @@ public class Semantica {
     public static Object invocarMetodo(String objeto, String prefijo, String metodo) {
         Simbolo inst = resolverMiembro(objeto, prefijo, metodo, "metodos", "método");
         Simbolo m = inst == null ? null : (Simbolo) inst.getInterno("miembro");
-        cerrarInvocacion(m, inst, false);
+        cerrarInvocacion(m, inst, true);
         return null;
     }
 
@@ -782,7 +782,7 @@ public class Semantica {
         }
 
         List<Integer> secuencia = new ArrayList<>();
-        if (exigeOrden && orden.isEmpty()) {
+        if (exigeOrden && n > 0 && orden.isEmpty()) {
             error("Tema 19: la invocación de '" + nombre + "' debe indicar el orden de evaluación de los parámetros reales ([...])");
             return;
         }

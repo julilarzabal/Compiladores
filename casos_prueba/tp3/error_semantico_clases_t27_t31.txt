@@ -50,8 +50,8 @@ begin
     ob.cc.b := 5$ul;
     ob.x := 6$ul;
     oa.zzz := 7$ul;
-    oa.m(1$ul);
+    oa.m(1$ul)[1$ul];
     ob.ca.m(1$ul, 2$ul);
-    ob.m(2$ul);
+    ob.m(2$ul)[1$ul];
     nodeclarada := 1$ul;
 end;

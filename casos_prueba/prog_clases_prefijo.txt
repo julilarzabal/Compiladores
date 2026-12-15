@@ -19,6 +19,6 @@ cb obj_b;
 begin
    obj_a.a = 10$ul;
    obj_b.ca.a = 20$ul;
-   obj_b.ca.m(a);
-   x := obj_b.ca.m(a) + 1$ul;
+   obj_b.ca.m(a)[1$ul];
+   x := obj_b.ca.m(a)[1$ul] + 1$ul;
 end;

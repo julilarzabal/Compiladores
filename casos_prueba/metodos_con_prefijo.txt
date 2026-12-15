@@ -10,6 +10,6 @@ end;
 ca obj;
 
 BEGIN
-    obj.ca.m(1$ul);
-    obj.a := obj.ca.m(2$ul) + 1$ul;
+    obj.ca.m(1$ul)[1$ul];
+    obj.a := obj.ca.m(2$ul)[1$ul] + 1$ul;
 END;

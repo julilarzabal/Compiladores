@@ -22,6 +22,6 @@ begin
     d := todf(n + 1$ul) * -2.5;
     e := -d;
     obj.a := 3$ul;
-    n := obj.m(n + 1$ul) + obj.a;
-    obj.m(2$ul);
+    n := obj.m(n + 1$ul)[1$ul] + obj.a;
+    obj.m(2$ul)[1$ul];
 end;
