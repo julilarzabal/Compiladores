@@ -284,10 +284,16 @@ public class GeneradorWasm {
 
     // Cuerpo de una función: genera a la vez las líneas del .wat y los bytes del .wasm. 
     private static class Cuerpo {
+        final String ambito;
         final List<String> lineas = new ArrayList<>();
         final ByteArrayOutputStream bin = new ByteArrayOutputStream();
         final List<Integer> locales = new ArrayList<>();      // tipo de cada local temporal, en orden
+        final List<Simbolo> simbolosLocales = new ArrayList<>(); // entrada en la TS de cada local temporal
         final List<String> etiquetas = new ArrayList<>();     // etiquetas abiertas ("" si no tiene nombre)
+
+        Cuerpo(String ambito) {
+            this.ambito = ambito;
+        }
 
         private void linea(String t) {
             lineas.add("    " + "  ".repeat(etiquetas.size()) + t);
@@ -317,9 +323,13 @@ public class GeneradorWasm {
             uleb(bin, indice);
         }
 
-        void localGet(int i) { indexada("local.get", "$t" + (i + 1), 0x20, i); }
-        void localSet(int i) { indexada("local.set", "$t" + (i + 1), 0x21, i); }
-        void localTee(int i) { indexada("local.tee", "$t" + (i + 1), 0x22, i); }
+        String nombreLocal(int i) {
+            return (String) simbolosLocales.get(i).getAtributo("nombre");
+        }
+
+        void localGet(int i) { indexada("local.get", nombreLocal(i), 0x20, i); }
+        void localSet(int i) { indexada("local.set", nombreLocal(i), 0x21, i); }
+        void localTee(int i) { indexada("local.tee", nombreLocal(i), 0x22, i); }
 
         void globalGet(int i) { indexada("global.get", globales.get(i)[0], 0x23, i); }
         void globalSet(int i) { indexada("global.set", globales.get(i)[0], 0x24, i); }
@@ -367,8 +377,16 @@ public class GeneradorWasm {
         }
 
         int nuevoLocal(String tipo) {
+            int indice = locales.size();
+            String nombre = "$t" + (indice + 1);
             locales.add(codigoTipo(tipo));
-            return locales.size() - 1;
+            Simbolo s = TablaSimbolos.alta(nombre + ":" + ambito, TablaSimbolos.TOKEN_ID);
+            s.setAtributo("nombre", nombre);
+            s.setAtributo("uso", "variable");
+            s.setAtributo("tipo", tipo);
+            s.setAtributo("ambito", ambito);
+            simbolosLocales.add(s);
+            return indice;
         }
     }
 
@@ -410,7 +428,7 @@ public class GeneradorWasm {
 // Traducción de una polaca
 
     private static Cuerpo traducir(Polaca p, Simbolo funcion) {
-        c = new Cuerpo();
+        c = new Cuerpo(p.getNombre());
         funcionActual = funcion;
         pasos = p.getPasos();
         pila.clear();
@@ -1033,7 +1051,7 @@ public class GeneradorWasm {
 
     private static void cuerpoTexto(StringBuilder sb, Cuerpo cuerpo) {
         for (int i = 0; i < cuerpo.locales.size(); i++) {
-            sb.append("    (local $t").append(i + 1).append(' ')
+            sb.append("    (local ").append(cuerpo.nombreLocal(i)).append(' ')
               .append(cuerpo.locales.get(i) == I32 ? "i32" : "f64").append(")\n");
         }
         for (String l : cuerpo.lineas) sb.append(l).append('\n');
