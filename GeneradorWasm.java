@@ -90,6 +90,7 @@ public class GeneradorWasm {
     private static final Deque<int[]> bucleActivo = new ArrayDeque<>();    // {inicio, fin, número}
     private static int dirPendiente;
     private static int contadorBucles;
+    private static int contadorControl;
 
     private static void reiniciar() {
         usados.clear();
@@ -105,6 +106,7 @@ public class GeneradorWasm {
         bucleActivo.clear();
         inconsistente = false;
         contadorBucles = 0;
+        contadorControl = 0;
     }
 
 // Punto de entrada
@@ -345,14 +347,6 @@ public class GeneradorWasm {
 
         void block(String etiqueta) { abrir("block", 0x02, etiqueta); }
         void loop(String etiqueta) { abrir("loop", 0x03, etiqueta); }
-        void si() { abrir("if", 0x04, ""); }
-
-        void sino() {
-            etiquetas.remove(etiquetas.size() - 1);
-            linea("else");
-            etiquetas.add("");
-            bin.write(0x05);
-        }
 
         void fin() {
             etiquetas.remove(etiquetas.size() - 1);
@@ -473,7 +467,7 @@ public class GeneradorWasm {
 
     
     // Traduce los pasos de la polaca entre dos direcciones (inclusive). Reconoce las construcciones de control:
-    // un inicio de WHILE abre block + loop, y un BF abre un if (o sale del loop si es la condición del WHILE).
+    // un inicio de WHILE abre block + loop, y un BF abre block(s) con br_if (o sale del loop si es la condición del WHILE).
      
     private static void rango(int desde, int hasta, boolean omitirBucleEnDesde) {
         int a = desde;
@@ -544,20 +538,30 @@ public class GeneradorWasm {
         if (bi - 1 > a && pasos.get(bi - 1).clase == Polaca.Clase.OPERADOR && "BI".equals(pasos.get(bi - 1).operador)
                 && pasos.get(bi - 2).clase == Polaca.Clase.DIRECCION && pasos.get(bi - 2).direccion > bi) {
             int finElse = pasos.get(bi - 2).direccion;
+            int numero = ++contadorControl;
+            String fin = "$finIf" + numero;
+            String sino = "$elseIf" + numero;
+            c.block(fin);
+            c.block(sino);
             cargarCondicion(cond);
-            c.si();
+            c.op("i32.eqz", 0x45);
+            c.brIf(sino);
             rango(a + 1, bi - 2, false);
             pila.clear();
-            c.sino();
+            c.br(fin);
+            c.fin();
             rango(destino, finElse - 1, false);
             pila.clear();
             c.fin();
             return finElse;
         }
 
-        // IF simple
+        // IF simple: block $fin { condición; i32.eqz; br_if $fin; cuerpo }
+        String fin = "$finIf" + (++contadorControl);
+        c.block(fin);
         cargarCondicion(cond);
-        c.si();
+        c.op("i32.eqz", 0x45);
+        c.brIf(fin);
         rango(a + 1, destino - 1, false);
         pila.clear();
         c.fin();
@@ -740,7 +744,14 @@ public class GeneradorWasm {
 
     // Con una condición i32 en la pila: si es verdadera informa el error de ejecución y termina.
     private static void errorSi(int[] mensaje) {
-        c.si();
+        // El valor ya está en la pila; se guarda para poder evaluarlo dentro del block.
+        int cond = c.nuevoLocal(ULONG);
+        c.localSet(cond);
+        String fin = "$finError" + (++contadorControl);
+        c.block(fin);
+        c.localGet(cond);
+        c.op("i32.eqz", 0x45);
+        c.brIf(fin);
         c.i32Const(mensaje[0]);
         c.i32Const(mensaje[1]);
         c.llamar(IMP_ERROR, "$runtime_error");
