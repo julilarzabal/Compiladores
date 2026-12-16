@@ -1729,7 +1729,7 @@ break;
 case 166:
 //#line 672 "gramatica.y"
 {
-                yyval.obj = Semantica.asignarEnExpresion(val_peek(4).sval);
+                yyval.obj = Semantica.asignarEnExpresion(val_peek(4).sval, val_peek(1).obj);
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);
             }
 break;

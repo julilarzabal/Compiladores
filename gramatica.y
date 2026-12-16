@@ -670,7 +670,7 @@ conversion_todf: TODF '(' expresion ')'
 
 asignacion_en_expresion: ID '=' '(' expresion_sin_asig ')'
             {
-                $$ = Semantica.asignarEnExpresion($1);
+                $$ = Semantica.asignarEnExpresion($1, $4);
                 imprimirEstructura("Asignación de expresión en expresión con '=' (Tema 17)", AnalizadorLexico.lineaActual);
             }
         | ID ASIG '(' expresion_sin_asig ')'

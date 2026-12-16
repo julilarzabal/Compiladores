@@ -458,13 +458,33 @@ public class Semantica {
     }
 
     // Tema 17: a=(expr) como operando  =>  expr a := a  (asigna y deja disponible el valor asignado).
-    public static Simbolo asignarEnExpresion(String nombre) {
+    public static Simbolo asignarEnExpresion(String nombre, Object valor) {
         Simbolo d = destinoAsignacion(nombre);
         if (d == null) return null;
+        verificarEnumeracion(d, valor);
         emitirSimbolo(d);
         emitirOperador(":=");
         emitirSimbolo(d);
         return d;
+    }
+
+    // Devuelve la constante de la tabla de símbolos con la que termina un tramo, o null si no es constante.
+    // Un menos unario sobre una constante doublef se reemplaza en la polaca por el símbolo ya negado.
+    private static Simbolo constanteDe(List<Polaca.Elemento> tramo) {
+        if (tramo.isEmpty()) return null;
+        Polaca.Elemento e = tramo.get(tramo.size() - 1);
+        if (e.clase == Polaca.Clase.SIMBOLO && e.simbolo != null
+                && e.simbolo.getIdToken() == TablaSimbolos.TOKEN_CTE) {
+            return e.simbolo;
+        }
+        if (e.clase == Polaca.Clase.OPERADOR && "NEG".equals(e.operador) && tramo.size() >= 2) {
+            Polaca.Elemento previo = tramo.get(tramo.size() - 2);
+            if (previo.clase == Polaca.Clase.SIMBOLO && previo.simbolo != null
+                    && previo.simbolo.getIdToken() == TablaSimbolos.TOKEN_CTE) {
+                return TablaSimbolos.buscar("-" + previo.simbolo.getLexema(), TablaSimbolos.TOKEN_CTE);
+            }
+        }
+        return null;
     }
 
     // Tema 23: si se asigna una constante a una variable de tipo enumerado, debe ser uno de sus valores. 
@@ -779,6 +799,10 @@ public class Semantica {
             int hasta = fin - frame.inicio;
             tramos.add(new ArrayList<>(codigo.subList(desde, hasta)));
             desde = hasta;
+        }
+
+        for (int i = 0; i < n; i++) {
+            verificarEnumeracion(formales.get(i), constanteDe(tramos.get(i)));
         }
 
         List<Integer> secuencia = new ArrayList<>();
