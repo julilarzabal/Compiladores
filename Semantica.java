@@ -325,7 +325,8 @@ public class Semantica {
         referencia.setInterno("atributos", new LinkedHashMap<String, Simbolo>());
         referencia.setInterno("metodos", new LinkedHashMap<String, Simbolo>());
         referencia.setInterno("padres", new ArrayList<Simbolo>());
-        referencia.setInterno("amigos", new LinkedHashSet<String>());
+        referencia.setInterno("amigos", new LinkedHashSet<Simbolo>());
+        referencia.setInterno("amigosNombres", new LinkedHashSet<String>());
         ambitos.add(new Ambito(nombreAmbitoUnico(nombre, c), Tipo.CLASE, referencia));
         privadoPendiente = false;
     }
@@ -361,8 +362,8 @@ public class Semantica {
     public static void agregarAmigo(String nombre) {
         Ambito a = cima();
         if (a.tipo != Tipo.CLASE) return;
-        Set<String> amigos = (Set<String>) a.simbolo.getInterno("amigos");
-        amigos.add(nombre);
+        Set<String> nombres = (Set<String>) a.simbolo.getInterno("amigosNombres");
+        nombres.add(nombre);
         String prev = texto(a.simbolo, "amigos");
         a.simbolo.setAtributo("amigos", (prev.isEmpty() ? "" : prev + ", ") + nombre);
         // La clase/función amiga puede declararse más adelante: se verifica al final del programa
@@ -621,25 +622,63 @@ public class Semantica {
         return null;
     }
 
-    private static String funcionActual() {
+    private static Simbolo funcionActualSimbolo() {
         for (int i = ambitos.size() - 1; i >= 0; i--) {
-            if (ambitos.get(i).tipo == Tipo.FUNCION) return ambitos.get(i).nombre;
+            Tipo t = ambitos.get(i).tipo;
+            if (t == Tipo.METODO) return null; // el contexto de método se compara por su clase
+            if (t == Tipo.FUNCION) return ambitos.get(i).simbolo;
         }
         return null;
+    }
+
+    // Resuelve un amigo (clase o función) en la tabla de símbolos desde el ámbito que contiene a la clase.
+    private static Simbolo resolverAmigo(Simbolo clase, String nombre) {
+        String ambito = texto(clase, "ambito");
+        if (ambito.isEmpty()) return null;
+        String[] partes = ambito.split(":");
+        for (int i = partes.length; i >= 1; i--) {
+            StringBuilder prefijo = new StringBuilder();
+            for (int j = 0; j < i; j++) {
+                if (j > 0) prefijo.append(':');
+                prefijo.append(partes[j]);
+            }
+            Simbolo s = TablaSimbolos.buscar(nombre + ":" + prefijo, TablaSimbolos.TOKEN_ID);
+            if (s != null) {
+                String u = uso(s);
+                if (u.equals(USO_CLASE) || u.equals(USO_FUNCION)) return s;
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean esAmigo(Simbolo duena, Simbolo contexto) {
+        if (contexto == null) return false;
+        Set<Simbolo> resueltos = (Set<Simbolo>) duena.getInterno("amigos");
+        if (resueltos.contains(contexto)) return true;
+        Set<String> nombres = (Set<String>) duena.getInterno("amigosNombres");
+        if (nombres != null) {
+            for (String nombre : nombres) {
+                Simbolo amigo = resolverAmigo(duena, nombre);
+                if (amigo != null) {
+                    resueltos.add(amigo);
+                    if (amigo == contexto) return true;
+                }
+            }
+        }
+        return false;
     }
 
      
     //se verifica quien puede ver los miembros de la clase
  
-    @SuppressWarnings("unchecked")
     private static boolean visible(Simbolo miembro, Simbolo duena) {
         if (!Boolean.TRUE.equals(miembro.getInterno("privado"))) return true;
-        Simbolo contexto = claseActual();
-        if (contexto == duena) return true;
-        Set<String> amigos = (Set<String>) duena.getInterno("amigos");
-        if (contexto != null && amigos.contains(nombreOriginal(contexto))) return true;
-        String f = funcionActual();
-        return f != null && amigos.contains(f);
+        Simbolo contextoClase = claseActual();
+        if (contextoClase == duena) return true;
+        if (esAmigo(duena, contextoClase)) return true;
+        return esAmigo(duena, funcionActualSimbolo());
     }
 
     private static Simbolo claseDe(Simbolo objeto) {
@@ -840,21 +879,18 @@ public class Semantica {
 
 
     // Chequeos que dependen de haber visto todo el programa y limpieza de la tabla de símbolos
+    @SuppressWarnings("unchecked")
     public static void finalizar() {
         iniciar();
         for (Object[] a : amigosPendientes) {
+            Simbolo clase = (Simbolo) a[0];
             String nombre = (String) a[1];
-            boolean existe = false;
-            for (Simbolo s : TablaSimbolos.simbolos()) {
-                if (nombre.equals(s.getAtributo("nombre"))
-                        && (USO_CLASE.equals(uso(s)) || USO_FUNCION.equals(uso(s)))) {
-                    existe = true;
-                    break;
-                }
-            }
-            if (!existe) {
+            Simbolo amigo = resolverAmigo(clase, nombre);
+            if (amigo == null) {
                 Errores.agregar(Errores.SEMANTICO, (Integer) a[2], "La clase o función amiga '" + nombre
-                        + "' declarada en la clase '" + nombreOriginal((Simbolo) a[0]) + "' no existe");
+                        + "' declarada en la clase '" + nombreOriginal(clase) + "' no existe");
+            } else {
+                ((Set<Simbolo>) clase.getInterno("amigos")).add(amigo);
             }
         }
         if (nombreConfirmado) {
