@@ -1,0 +1,31 @@
+prog_t27_friend_class
+class ca
+begin
+    private ulongint a;
+    friend cb;
+end;
+class cb
+begin
+    ulongint leer(ca o)
+    begin
+        ret(o.a);
+    end;
+end;
+ulongint function g(ca o)
+    class cb
+    begin
+        ulongint leer(ca p)
+        begin
+            ret(p.a);
+        end;
+    end;
+    cb x;
+begin
+    ret(x.leer(o)[1$ul]);
+end;
+ca o;
+cb c;
+begin
+    pout(c.leer(o)[1$ul]);
+    pout(g(o)[1$ul]);
+end;

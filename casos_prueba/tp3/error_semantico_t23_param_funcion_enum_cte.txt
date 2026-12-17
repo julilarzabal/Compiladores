@@ -1,0 +1,9 @@
+prog_t23_func_param
+typedef te = [1$ul, 2$ul];
+ulongint function f(te q)
+begin
+    ret(q);
+end;
+begin
+    pout(f(7$ul)[1$ul]);
+end;

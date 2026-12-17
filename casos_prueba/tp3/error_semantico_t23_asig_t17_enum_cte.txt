@@ -1,0 +1,8 @@
+prog_t23_t17_cte
+typedef te = [1$ul, 2$ul];
+te e;
+ulongint a;
+begin
+    a := e=(9$ul);
+    pout(e);
+end;

@@ -1,0 +1,23 @@
+prog_t27_friend_func
+class ca
+begin
+    private ulongint a;
+    friend f;
+end;
+ulongint function f(ca o)
+begin
+    ret(o.a);
+end;
+ulongint function g(ca o)
+    ulongint function f(ca p)
+    begin
+        ret(p.a);
+    end;
+begin
+    ret(f(o)[1$ul]);
+end;
+ca o;
+begin
+    pout(f(o)[1$ul]);
+    pout(g(o)[1$ul]);
+end;

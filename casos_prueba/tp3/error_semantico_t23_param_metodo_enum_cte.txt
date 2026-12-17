@@ -1,0 +1,13 @@
+prog_t23_met_param
+typedef te = [1$ul, 2$ul];
+class ca
+begin
+    ulongint m(te q)
+    begin
+        ret(q);
+    end;
+end;
+ca o;
+begin
+    pout(o.m(7$ul)[1$ul]);
+end;
