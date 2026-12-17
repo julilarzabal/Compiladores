@@ -1,0 +1,16 @@
+prog_t19_en_metodo
+class ca
+begin
+    ulongint m(ulongint p1, ulongint p2)
+    begin
+        ret(p1 + p2);
+    end;
+    ulongint n(ca otro)
+    begin
+        ret(otro.m(1$ul, 2$ul));
+    end;
+end;
+ca o;
+begin
+    o.n(o)[1$ul];
+end;

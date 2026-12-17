@@ -1,0 +1,12 @@
+prog_t19_sin_orden
+class ca
+begin
+    ulongint m(ulongint p1, ulongint p2)
+    begin
+        ret(p1 + p2);
+    end;
+end;
+ca o;
+begin
+    o.m(1$ul, 2$ul);
+end;
